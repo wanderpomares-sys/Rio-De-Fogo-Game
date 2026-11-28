@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RIO EM CHAMAS 3D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;height:100%}
+#c{display:block;position:fixed;inset:0}
+.over{position:fixed;inset:0;display:none;align-items:center;justify-content:flex-end;flex-direction:column;gap:14px;padding:28px 24px 48px;text-align:center;background:linear-gradient(to top,rgba(0,0,0,.85) 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,0) 100%)}
+.over.on{display:flex}
+.logo{font-size:46px;font-weight:900;letter-spacing:1px;line-height:.95;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.logo span{display:block;font-size:22px;letter-spacing:8px;color:#ffb03d;margin-top:6px}
+.over p{color:#dfe4ee;font-size:16px;max-width:340px;line-height:1.45}
+.pts{font-size:64px;font-weight:900;color:#ffc53d}
+.btn{border:0;border-radius:16px;font-size:20px;font-weight:800;padding:17px;width:min(330px,100%);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.b1{background:linear-gradient(135deg,#ff6a1a,#e5302b)}.b2{background:#25D366;color:#06210f}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
+#hud.on{display:block}
+.top{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,0))}
+#pontos{font-size:30px;font-weight:900;text-shadow:0 2px 8px #000}
+#pontos.pulse{animation:p .25s}
+@keyframes p{50%{transform:scale(1.18);color:#ffc53d}}
+#recorde,#vel{font-size:12px;color:#cfd6e2;font-weight:700}
+#vidas{font-size:18px;text-align:right}
+.fuel{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(150px,38vw);text-align:center}
+.fuel .bar{height:14px;border-radius:9px;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.7);overflow:hidden}
+#combBar{height:100%;width:100%;background:#3dd68c;transition:width .1s}
+.fuel .lb{font-size:11px;font-weight:800;letter-spacing:2px;margin-top:4px;text-shadow:0 1px 4px #000}
+#combBaixo{position:absolute;top:120px;left:0;right:0;text-align:center;font-weight:900;color:#ff4d4d;font-size:20px;text-shadow:0 2px 6px #000;opacity:0}
+#joy{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(250px,64vw);height:84px;border-radius:44px;background:rgba(0,0,0,.32);border:2px solid rgba(255,255,255,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);pointer-events:auto;touch-action:none;display:none}
+#hud.on~#joy{display:block}
+#joy:before,#joy:after{content:"◀";position:absolute;top:50%;left:16px;transform:translateY(-50%);font-size:22px;color:rgba(255,255,255,.7)}
+#joy:after{content:"▶";left:auto;right:16px}
+#knob{position:absolute;left:50%;top:50%;width:70px;height:70px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#fff 0%,#d9dde3 35%,#8e97a3 100%);box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .12s}
+#joy.on #knob{transition:none}
+#mapa{display:block;margin-top:6px;margin-left:auto;width:min(120px,28vw);aspect-ratio:120/170;border:2px solid rgba(255,255,255,.85);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.5);image-rendering:pixelated}
+
+#camBtn{position:fixed;left:12px;top:calc(76px + env(safe-area-inset-top));z-index:6;pointer-events:auto;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.45);color:#fff;font-weight:800;font-size:13px;padding:8px 12px;border-radius:12px;display:none;backdrop-filter:blur(4px)}
+#hud.on~#camBtn{display:block}
+#cabine{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}
+body.modoCabine #cabine{display:block}
+body.modoCabine #vinheta{display:none}
+body.modoCabine .fuel,body.modoCabine #vel{display:none}
+#cabine svg.moldura{position:absolute;inset:0;width:100%;height:100%}
+#painel{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(#2b3036,#181b1f 30%,#0f1114);border-top:3px solid #3c434b;box-shadow:0 -10px 30px rgba(0,0,0,.6);display:flex;justify-content:space-around;align-items:flex-start;padding:10px 6px 0}
+#painel:before{content:"";position:absolute;left:8%;right:8%;top:-22px;height:24px;background:#1b1f24;border-radius:30px 30px 0 0;border-top:2px solid #3c434b}
+.instr{width:24%;max-width:110px;text-align:center;position:relative;z-index:1}
+.instr svg{width:100%;height:auto}
+.instr .val{font:800 12px ui-monospace,monospace;color:#9dffb0;margin-top:2px}
+.instr .nome{font:700 9px system-ui;color:#9aa3ad;letter-spacing:1.5px}
+#slotMapa{width:26%;max-width:120px;position:relative;z-index:1;border:3px solid #3c434b;border-radius:6px;background:#000;padding:2px}
+#slotMapa #mapa{width:100%;margin:0;border:0;border-radius:2px;box-shadow:none}
+.luzes{position:absolute;left:0;right:0;top:-16px;display:flex;justify-content:center;gap:14px;z-index:2}
+.luz{font:800 9px system-ui;letter-spacing:1px;padding:2px 6px;border-radius:4px;background:#2a2a2a;color:#555;border:1px solid #444}
+#luzComb.on{background:#ff3b30;color:#fff;box-shadow:0 0 10px #ff3b30}
+#luzEscudo.on{background:#2fb5ff;color:#fff;box-shadow:0 0 10px #2fb5ff}
+body.modoCabine #joy{bottom:calc(8px + env(safe-area-inset-bottom));z-index:3;background:rgba(10,12,14,.65)}
+body.modoCabine .top{background:none}
+body.modoCabine #combBaixo,body.modoCabine #abast{top:40%}
+
+#iniciarFase,#faseConc{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:24px 24px calc(130px + env(safe-area-inset-bottom));text-align:center;z-index:8;pointer-events:none}
+#iniciarFase.on,#faseConc.on{display:flex}
+#iniciarFase .btn,#faseConc .btn{pointer-events:auto}
+#faseTxt{font-size:24px;font-weight:900;color:#ffd27a;text-shadow:0 3px 12px #000}
+#faseConc{justify-content:center;background:linear-gradient(to top,rgba(0,0,0,.8),rgba(0,0,0,.15) 60%,rgba(0,0,0,0));padding-bottom:40px;justify-content:flex-end}
+#fcTit{font-size:32px;font-weight:900;color:#ffc53d;text-shadow:0 3px 14px #000}
+#fcInfo{font-size:17px;color:#eef;line-height:1.5;text-shadow:0 2px 8px #000}
+.b3{background:linear-gradient(135deg,#2fb5ff,#1d6fe0)}
+body.auto #joy,body.auto #camBtn,body.auto .fuel{display:none!important}
+#msg{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffc53d;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .25s;pointer-events:none}
+#msg.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vinheta" style="position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.35) 100%)"></div>
+<div id="hud">
+  <div class="top"><div><div id="pontos">0</div><div id="recorde">👑 0</div><div id="regiao" style="font-size:11px;font-weight:800;color:#ffd27a;text-shadow:0 1px 4px #000;margin-top:2px"></div></div><div style="text-align:right"><div id="vidas">✈️✈️✈️</div><div id="vel">0 km/h</div><canvas id="mapa"></canvas></div></div>
+  <div id="abast" style="position:absolute;top:120px;left:0;right:0;text-align:center;font-weight:900;color:#3dff8a;font-size:22px;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .15s">⛽ ABASTECENDO</div>
+  <div id="combBaixo">COMBUSTÍVEL BAIXO!</div>
+  <div class="fuel"><div class="bar"><div id="combBar"></div></div><div class="lb">COMBUSTÍVEL</div></div>
+</div>
+<div id="cabine">
+ <svg class="moldura" viewBox="0 0 400 800" preserveAspectRatio="none">
+  <path d="M0 0 L70 0 L18 520 L0 540 Z" fill="#15181c"/><path d="M400 0 L330 0 L382 520 L400 540 Z" fill="#15181c"/>
+  <path d="M0 0 L400 0 L400 26 Q200 6 0 26 Z" fill="#15181c"/>
+  <path d="M70 0 L18 520" stroke="#3a4148" stroke-width="5"/><path d="M330 0 L382 520" stroke="#3a4148" stroke-width="5"/>
+  <path d="M200 8 L200 40" stroke="#22272c" stroke-width="7"/>
+ </svg>
+ <svg class="moldura" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid meet" style="opacity:.85">
+  <g id="horizonte" stroke="#7dffa0" stroke-width="1.6" fill="none">
+   <line x1="90" y1="300" x2="170" y2="300"/><line x1="230" y1="300" x2="310" y2="300"/>
+   <line x1="120" y1="260" x2="165" y2="260" stroke-dasharray="6 4"/><line x1="235" y1="260" x2="280" y2="260" stroke-dasharray="6 4"/>
+   <line x1="120" y1="340" x2="165" y2="340" stroke-dasharray="6 4"/><line x1="235" y1="340" x2="280" y2="340" stroke-dasharray="6 4"/>
+  </g>
+  <g stroke="#7dffa0" stroke-width="1.8" fill="none"><circle cx="200" cy="300" r="22"/><line x1="200" y1="272" x2="200" y2="284"/><line x1="200" y1="316" x2="200" y2="328"/><line x1="172" y1="300" x2="184" y2="300"/><line x1="216" y1="300" x2="228" y2="300"/><circle cx="200" cy="300" r="2" fill="#7dffa0"/></g>
+  <text id="rumoTxt" x="200" y="200" fill="#7dffa0" font-family="monospace" font-size="16" text-anchor="middle">000°</text>
+  <line x1="170" y1="206" x2="230" y2="206" stroke="#7dffa0" stroke-width="1"/>
+ </svg>
+ <div id="painel">
+  <div class="luzes"><span class="luz" id="luzComb">COMB</span><span class="luz" id="luzEscudo">ESCUDO</span></div>
+  <div class="instr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b0d10" stroke="#4a525b" stroke-width="4"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-120 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(-96 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-72 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(-48 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-24 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(0 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(24 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(48 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(72 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(96 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(120 50 50)"/><path d="M 50 50 L 50 14" stroke="#ff8a2a" stroke-width="3.5" stroke-linecap="round" id="pVel"/><circle cx="50" cy="50" r="5" fill="#cfd6de"/></svg><div class="val" id="tVel">0</div><div class="nome">KM/H</div></div>
+  <div class="instr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b0d10" stroke="#4a525b" stroke-width="4"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-120 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(-96 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-72 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(-48 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-24 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(0 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(24 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(48 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(72 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(96 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(120 50 50)"/><path d="M 50 50 L 50 14" stroke="#ff8a2a" stroke-width="3.5" stroke-linecap="round" id="pComb"/><circle cx="50" cy="50" r="5" fill="#cfd6de"/></svg><div class="val" id="tComb">100%</div><div class="nome">COMB</div></div>
+  <div id="slotMapa"></div>
+  <div class="instr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b0d10" stroke="#4a525b" stroke-width="4"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-120 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(-96 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-72 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(-48 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(-24 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(0 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(24 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(48 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(72 50 50)"/><line x1="50" y1="8" x2="50" y2="13" stroke="#cfd6de" stroke-width="2" transform="rotate(96 50 50)"/><line x1="50" y1="8" x2="50" y2="16" stroke="#cfd6de" stroke-width="2" transform="rotate(120 50 50)"/><path d="M 50 50 L 50 14" stroke="#ff8a2a" stroke-width="3.5" stroke-linecap="round" id="pAlt"/><circle cx="50" cy="50" r="5" fill="#cfd6de"/></svg><div class="val" id="tAlt">0 m</div><div class="nome">ALT</div></div>
+ </div>
+</div>
+<button id="camBtn">🛩️ CABINE</button>
+<div id="joy"><div id="knob"></div></div>
+<div id="iniciarFase"><div id="faseTxt">FASE 1</div><button class="btn b1" id="iniciarBtn">▶ INICIAR FASE</button></div>
+<div id="faseConc"><div id="fcTit">FASE 1 CONCLUÍDA!</div><div id="fcInfo"></div><button class="btn b1" id="btnProx">PRÓXIMA FASE ▶</button><button class="btn b3" id="btnRep">↻ REPETIR FASE</button></div>
+<div id="msg"></div>
+<div class="over on" id="start">
+  <div class="logo">RIO EM<br>CHAMAS<span>3D</span></div>
+  <p>O caça segue o rio e atira sozinho. Use o <b>botão redondo</b> embaixo: segure para a direita ou para a esquerda para desviar. Soltou, ele para.</p>
+  <p>Cuidado com os <b>canhões nas margens</b> e os helicópteros armados: os tiros deles podem ser destruídos com os seus. São 10 fases: derrube todas as pontes da fase e o avião pousa sozinho na base. Ilhas dividem o rio: escolha o caminho.</p>
+  <p>Não bata nas margens. Passe <b>por cima</b> dos tanques listrados com luz verde para abastecer (os tiros não destroem os tanques). Derrube as pontes para avançar.</p>
+  <button class="btn b1" id="go">DECOLAR · FASE 1</button>
+  <button class="btn b3" id="continuar" style="display:none">CONTINUAR</button>
+</div>
+<div class="over" id="over">
+  <div class="logo" style="font-size:34px">FIM DE MISSÃO</div>
+  <div class="pts" id="final">0</div>
+  <p id="bestTxt"></p>
+  <button class="btn b2" id="wa">Desafiar no WhatsApp</button>
+  <button class="btn b1" id="again">Voar de novo</button>
+</div>
+<script>/*THREE*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>
