@@ -11,5 +11,9 @@ tex = {p.stem: "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).deco
 veg = {p.stem: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "texturas/veg").glob("*.webp"))}
 snd = {p.stem: "data:audio/mpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "sons").glob("*.mp3"))}
 html = shell.replace("<script>/*TEX*/</script>", "<script>window.TEX=" + json.dumps(tex) + ";window.VEG=" + json.dumps(veg) + ";window.SND=" + json.dumps(snd) + "</script>").replace("<script>/*THREE*/</script>", "<script>" + three + "</script>").replace("<script>/*GAME*/</script>", "<script>" + game + "</script>")
+import time
+bid = time.strftime("%y%m%d.%H%M", time.gmtime())
+html = html.replace("__BUILD__", bid)
 (aqui.parent / "index.html").write_text(html, encoding="utf-8")
+(aqui.parent / "version.json").write_text(json.dumps({"v": bid}), encoding="utf-8")
 print("index.html gerado:", len(html) // 1024, "KB")
