@@ -61,7 +61,7 @@ function xAprox(B,z){const u=clamp((z-(B.zb+520))/440,0,1);return lerp(B.bx,cx(z
 function planalto(x,z,h0){let h=planaltoBase(x,z,h0);
   for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const dz=z-zb;if(dz<150||dz>1060)continue;
     const B=baseDados(k),dl=Math.abs(x-xAprox(B,z));if(dl>95)continue;let w=suave(95,40,dl);   // corredor: o terreno não passa de uma rampa de 1,7° acima da pista (bem abaixo da rampa de planeio de 3,5°)
-    const cap=B.hb+0.03*(dz-150);if(h>cap)h=lerp(h,cap,w)}
+    const cap=Math.min(B.hb+0.03*(dz-150),4+0.04*(1060-dz));if(h>cap)h=lerp(h,cap,w)}
   return h}
 function planaltoBase(x,z,h){_wBase=0;
   for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const jus=true;if(Math.abs(z-zb)>BZ+RAMPAJ)continue;   // nas duas cabeceiras (aproximação e decolagem) a encosta sobe devagar: rampa de 220 m
@@ -868,11 +868,11 @@ function explosao(pos,grande){
 const som={ac:null,motor:null,
   mudo:false,mudoSfx:load("rio3d_mudo_sfx",false),mudoMus:load("rio3d_mudo_mus",false),mus:null,musN:null,
   ctx(){try{if(!this.ac){this.ac=new (window.AudioContext||window.webkitAudioContext)();this.bus(this.ac);this.aplicarMudo()}}catch(e){}return this.ac},
-  bus(a){try{const g=a.createGain();g.gain.value=2.6;const c=a.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=12;c.ratio.value=5;c.attack.value=0.003;c.release.value=0.2;g.connect(c);c.connect(a.destination);this.out=g;const gm=a.createGain();gm.connect(c);this.outMus=gm}catch(e){}},   // barramento mestre: ganho + compressor (celular toca baixo)
+  bus(a){try{const g=a.createGain();g.gain.value=1.6;const c=a.createDynamicsCompressor();c.threshold.value=-12;c.knee.value=10;c.ratio.value=4;c.attack.value=0.002;c.release.value=0.15;g.connect(c);c.connect(a.destination);this.out=g;const gm=a.createGain();gm.gain.value=1;gm.connect(a.destination);this.outMus=gm}catch(e){}},   // barramento mestre: ganho + compressor (celular toca baixo)
   musicaPara(n){const a=this.ac,bn=n;if(!a||n===this.musN||(n&&!this.buf[bn]))return;this.musN=n;const t=a.currentTime;
     if(this.mus){const m=this.mus;this.mus=null;try{m.g.gain.setTargetAtTime(0,t,0.4);m.s.stop(t+1.8)}catch(e){}}
-    if(n){try{const s=a.createBufferSource(),g=a.createGain();s.buffer=this.buf[bn];s.loop=true;g.gain.value=0;if(n==='mus_intro'){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.27,t+7)}else g.gain.setTargetAtTime(0.2,t,1.5);s.connect(g);g.connect(this.outMus||this.out||a.destination);s.start();this.mus={s,g};this.musV=n==='mus_intro'?0.27:0.2}catch(e){}}},
-  aplicarMudo(){try{const t=this.ac.currentTime;if(this.out)this.out.gain.setTargetAtTime(this.mudoSfx?0:2.6,t,0.03);if(this.outMus)this.outMus.gain.setTargetAtTime(this.mudoMus?0:1,t,0.03)}catch(e){}},
+    if(n){try{const s=a.createBufferSource(),g=a.createGain();s.buffer=this.buf[bn];s.loop=true;g.gain.value=0;if(n==='mus_intro'){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.27*(this._musEsc||1),t+7)}else g.gain.setTargetAtTime(0.2*(this._musEsc||1),t,1.5);s.connect(g);g.connect(this.outMus||this.out||a.destination);s.start();this.mus={s,g};this.musV=n==='mus_intro'?0.27:0.2}catch(e){}}},
+  aplicarMudo(){try{const t=this.ac.currentTime;if(this.out)this.out.gain.setTargetAtTime(this.mudoSfx?0:1.6,t,0.03);if(this.outMus)this.outMus.gain.setTargetAtTime(this.mudoMus?0:1,t,0.03)}catch(e){}},
   alternarSfx(){this.mudoSfx=!this.mudoSfx;save("rio3d_mudo_sfx",this.mudoSfx);this.ctx();this.aplicarMudo()},
   alternarMus(){this.mudoMus=!this.mudoMus;save("rio3d_mudo_mus",this.mudoMus);this.ctx();this.aplicarMudo()},
   bip(f1,f2,d,v,tipo){const a=this.ctx();if(!a)return;try{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=tipo||"square";o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0008,t+d);o.connect(g);g.connect(this.out||a.destination);o.start(t);o.stop(t+d+0.02)}catch(e){}},
@@ -887,12 +887,13 @@ const som={ac:null,motor:null,
     const dec=n=>new Promise(res=>{try{const b64=window.SND[n].split(",")[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
       a.decodeAudioData(u.buffer,r=>{this.buf[n]=r;res()},()=>res())}catch(e){res()}});
     const sfx=Object.keys(window.SND).filter(n=>n.indexOf("mus_")!==0),mus=Object.keys(window.SND).filter(n=>n.indexOf("mus_")===0);
-    (async()=>{await Promise.all(sfx.map(dec));   // efeitos primeiro, todos de uma vez (são curtos); músicas depois, uma por vez
-      await new Promise(r=>setTimeout(r,1500));for(const n of mus){await dec(n);await new Promise(r=>setTimeout(r,200))}})()},
+    (async()=>{await Promise.all(sfx.map(dec).concat(window.SND.mus_intro?[dec("mus_intro")]:[]));   // efeitos e a música da introdução juntos (o menu precisa dela logo); as das fases depois, uma por vez
+      await new Promise(r=>setTimeout(r,800));for(const n of mus.filter(m=>m!=="mus_intro")){await dec(n);await new Promise(r=>setTimeout(r,150))}})()},
   tocar(n,v,r,pan){const a=this.ac,b=this.buf[n];if(!a||!b)return false;try{const s=a.createBufferSource(),g=a.createGain();s.buffer=b;s.playbackRate.value=(r||1)*(0.95+Math.random()*0.1);g.gain.value=v;s.connect(g);if(pan&&a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=Math.max(-0.9,Math.min(0.9,pan));g.connect(p);p.connect(this.out||a.destination)}else g.connect(this.out||a.destination);s.start();(this.ult=this.ult||{})[n]=s;return s}catch(e){return false}},
   parar(n){try{if(this.ult&&this.ult[n])this.ult[n].stop()}catch(e){}},
   heliVol(v){try{if(this.laco&&this.laco.h)this.laco.h.g.gain.setTargetAtTime(v,this.ac.currentTime,0.15)}catch(e){}},
-  duck(q,d){try{if(!this.mus||!this.musV)return;const g=this.mus.g.gain,t=this.ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(this.musV*q,t,0.02);g.setTargetAtTime(this.musV,t+d,0.35)}catch(e){}},
+  duck(q,d){try{if(!this.mus||!this.musV)return;const g=this.mus.g.gain,t=this.ac.currentTime,e=this._musEsc||1;g.cancelScheduledValues(t);g.setTargetAtTime(this.musV*e*q,t,0.02);g.setTargetAtTime(this.musV*e,t+d,0.35)}catch(e){}},
+  musEsc(e){if(e===this._musEsc)return;this._musEsc=e;try{if(this.mus&&this.musV){const g=this.mus.g.gain,t=this.ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(this.musV*e,t,0.6)}}catch(x){}},
   boom(gr,pan,vd){const ex=["explosao","explosao2","explosao3","explosao4"].filter(n=>this.buf[n]);let ok=false;if(ex.length){let i=Math.floor(Math.random()*ex.length);if(ex.length>1&&ex[i]===this._ultEx)i=(i+1)%ex.length;this._ultEx=ex[i];ok=this.tocar(ex[i],(gr?1.0:0.75)*(vd||1),gr?1:1.15,pan)}if(ok)this.duck(gr?0.45:0.7,gr?0.5:0.2);else this.boomSint(gr)},
   tiroIni(tp,d,pan){const v=Math.max(0.3,Math.min(1,1.1-d/200));let ok;if(tp==='canhao')ok=this.tocar(['canhao1','canhao2','canhao3'][Math.floor(Math.random()*3)],0.8*v,1,pan);else ok=this.tocar(Math.random()<0.5?'rajada':'rajada2',0.6*v,1,pan);if(!ok)this.bip(220,90,0.18,0.05,'sawtooth')},
   ligarMotor(){this.ligarMotorSint();this.carregar()},
@@ -987,9 +988,10 @@ $("go").onclick=()=>novoJogo(0);// desbloqueio de áudio (iOS/Android exigem ges
 const _liberar=()=>{try{const a=som.ctx();if(!a)return;som.carregar();
     if(a.state!=="running"&&!som.mudo){const r=a.resume();if(r&&r.catch)r.catch(()=>{})}
     if(!som._mudoOk){som._mudoOk=1;const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}   // toca um quadro mudo: destrava o iOS
-    if(a.state==="running"){["pointerdown","touchend","click","keydown"].forEach(e=>removeEventListener(e,_liberar,true))}}catch(e){}};
+    }catch(e){}};
 ["pointerdown","touchend","click","keydown"].forEach(e=>addEventListener(e,_liberar,true));
-document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&som.ac&&!som.mudo&&!pausado)som.ac.resume()}catch(e){}});
+document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&som.ac)som.ac.resume()}catch(e){}});
+setInterval(()=>{try{const a=som.ac;if(a&&!document.hidden&&!pausado&&a.state!=="running")a.resume().catch(()=>{})}catch(e){}},1000);
 document.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("button")&&som.ac)som.tocar("clique",0.45,1)},true);
 const mudoBtn=$("mudoBtn"),musBtn=$("musBtn");const _mb=()=>{mudoBtn.classList.toggle("off",som.mudoSfx);musBtn.classList.toggle("off",som.mudoMus)};_mb();
 mudoBtn.addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();som.alternarSfx();_mb()});musBtn.addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();som.alternarMus();_mb()});
@@ -1237,7 +1239,7 @@ function iniciarPouso(){ // aproximação de ~900 m: curva suave até o eixo da 
   for(let t=0;t<=Math.PI/2+1e-6;t+=Math.PI/48)pt(12-12*Math.cos(t),-33-12*Math.sin(t),Math.sin(t),-Math.cos(t));
   for(let u=13;u<=14;u+=0.5)pt(u,-45,1,0);
   const cum=[0];for(let i=1;i<G.length;i++)cum.push(cum[i-1]+Math.hypot(G[i].x-G[i-1].x,G[i].z-G[i-1].z));
-  cena={tipo:"pouso",G,cum,iArc0,fase:"voo",x:px,y:jato.position.y,z:pz,psi:Math.PI,gamma:0,theta:0,v:Math.max(vel,44),roll:0,w:0,s:0,t:0,zb,YG,zT,zA,xN,yG,yC,esp:0,parado:false,
+  cena={ini:{x:px,z:pz,y:jato.position.y,v:vel},tipo:"pouso",G,cum,iArc0,fase:"voo",x:px,y:jato.position.y,z:pz,psi:Math.PI,gamma:0,theta:0,v:Math.max(vel,44),roll:0,w:0,s:0,t:0,zb,YG,zT,zA,xN,yG,yC,esp:0,parado:false,
     fim:()=>faseConcluida(k)};
   camPos.set(px,jato.position.y+6.5,pz+17);
   aviso("FASE "+k+" CONCLUÍDA! PILOTO AUTOMÁTICO",2.5);invul=0;
@@ -1268,13 +1270,18 @@ function fisicaPouso(c,dt){
     if(c.s>=sEnd-0.3&&c.v<0.7)c.esp+=dt;
   }
 }
+/* colisão com o terreno nas cenas automáticas: nariz, pontas das asas, cauda e barriga */
+function colideTerreno(){jato.updateMatrixWorld(true);const P=[[0,0,-4.5],[3.2,0,0],[-3.2,0,0],[0,0,3.5],[0,-0.6,0]],v=new THREE.Vector3();let mn=1e9;for(const p of P){v.set(p[0],p[1],p[2]);jato.localToWorld(v);mn=Math.min(mn,v.y-altura(v.x,v.z))}return mn}
+function cenaExplode(c,reiniciar){if(c.explodiu)return;c.explodiu=true;explosao(jato.position.clone(),true);som.tocar("dano",0.9,1);tremor=1;jato.visible=false;aviso("COLISÃO! TENTE DE NOVO",1.8);setTimeout(()=>{jato.visible=true;reiniciar()},2200)}
 function passoPouso(dt){
   const c=cena;c.t+=dt;dt=Math.min(dt,0.05);
+  if(c.explodiu)return;
   fisicaPouso(c,dt);
   jato.position.set(c.x,c.y,c.z);
   const d=new THREE.Vector3(Math.sin(c.psi)*Math.cos(c.theta),Math.sin(c.theta),Math.cos(c.psi)*Math.cos(c.theta));
   jato.lookAt(jato.position.clone().sub(d));jato.rotateZ(c.fase==="voo"?c.roll:0);
   pz=c.z;px=c.x;trem.visible=c.z<c.zA+380||c.fase==="roda";
+  if(c.fase==="voo"&&c.z>c.zb+215&&colideTerreno()<0.5)cenaExplode(c,()=>{cena=null;px=c.ini.x;pz=c.ini.z;vel=c.ini.v;jato.position.set(c.ini.x,c.ini.y,c.ini.z);iniciarPouso()});
   jato.userData.chama.scale.set(1,0.5+c.v*0.02,1);
   const atras=new THREE.Vector3(-Math.sin(c.psi),0,-Math.cos(c.psi));
   const alvoCam=new THREE.Vector3(c.x,c.y,c.z).addScaledVector(atras,17).add(new THREE.Vector3(0,6.5,0));
@@ -1309,7 +1316,7 @@ function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em sem
   // ângulo de subida constante: a menor rampa (a partir do ponto de decolagem) que passa 16 m acima de todo o terreno do trajeto, +15% de margem, no máximo 22°
   let sMax=0.14;for(let z=zb-110;z>=zFim-300;z-=6)sMax=Math.max(sMax,(clr(xNom(z),z)-YG)/(zb-80-z));
   const gSub=Math.min(Math.atan(sMax*1.15),22*Math.PI/180);
-  cena={tipo:"decolagem",zb,G,cum,iArc0,iArc1,xNom,clr,Hc,gSub,zFim,s:0,v:0,fase:"solo",theta:0,gamma:0,psi:G[0].psi,roll:0,x:G[0].x,y:YG,z:G[0].z,t:0,pular:false,parado:false,YG,
+  cena={kk:k,tipo:"decolagem",zb,G,cum,iArc0,iArc1,xNom,clr,Hc,gSub,zFim,s:0,v:0,fase:"solo",theta:0,gamma:0,psi:G[0].psi,roll:0,x:G[0].x,y:YG,z:G[0].z,t:0,pular:false,parado:false,YG,
     fim:()=>{
       pz=z0;px=cx(pz);ofs=0;alvoX=0;camIni=false;vel=0;
       blocos.forEach((b,i)=>montarBloco(b,pz+130-i*BLOCO+BLOCO*0.5+160));
@@ -1359,11 +1366,14 @@ function fisicaDecolagem(c,dt){
 function passoDecolagem(dt){
   const c=cena;c.t+=dt;
   dt=Math.min(dt,0.05);
+  if(c.explodiu)return;
   fisicaDecolagem(c,dt);
   jato.position.set(c.x,c.y,c.z);
   const d=new THREE.Vector3(Math.sin(c.psi)*Math.cos(c.theta),Math.sin(c.theta),Math.cos(c.psi)*Math.cos(c.theta));
   jato.lookAt(jato.position.clone().sub(d));jato.rotateZ(c.fase==="ar"?c.roll:0);
   pz=c.z;px=c.x;
+  if(!c.armado&&c.fase==="ar"&&c.y-altura(c.x,c.z)>6)c.armado=true;
+  if(c.armado&&colideTerreno()<0.5)cenaExplode(c,()=>{cena=null;iniciarDecolagem(c.kk)});
   trem.visible=c.y<baseDaFase(faseAtual).hb+7;
   jato.userData.chama.scale.set(1,0.5+c.v*0.02,1);
   const atras=new THREE.Vector3(-Math.sin(c.psi),0,-Math.cos(c.psi));
@@ -1618,7 +1628,7 @@ function passo(dt){
   for(const e of ents)if(e.t==="comb"&&e.obj.userData.farol){const perto=clamp((pz-e.z-12)/45,0,1);const p=(0.18+0.1*Math.sin(tempo*6))*perto;e.obj.userData.farol.material.opacity=p;e.obj.userData.farol.visible=perto>0.01;e.obj.userData.anel.scale.setScalar(1+0.12*Math.sin(tempo*6))}
   $("abast").style.opacity=abastecendo?1:0;
   if(abastecendo&&!_abAnt){som.tocar("coleta",0.7,1);som.tocar("succao",0.6,1)}if(estado==="jogando"&&comb<25&&!pausado&&(_alT-=dt)<=0){_alT=1.6;som.tocar("alarme",0.5,1)}if(comb>=25)_alT=0;if(!abastecendo&&_abAnt&&comb>=99)som.tocar("apito",0.6,1);_abAnt=abastecendo;
-  som.musicaPara(estado==="menu"||(estado==="cena"&&cena&&cena.tipo!=="pouso")?"mus_intro":(estado==="jogando"||estado==="pronto"||estado==="morto")?(faseAtual%2?"mus_b":"mus_a"):null);
+  som.musicaPara(estado==="menu"||(estado==="cena"&&cena&&cena.tipo==="decolagem")?"mus_intro":(faseAtual%2?"mus_b":"mus_a"));som.musEsc((estado==="cena"&&cena&&cena.tipo==="pouso")||estado==="fimFase"?0.4:1);
   som.heliVol(ativo?clamp(1-_hd/170,0,1)*0.9:0);
   if(abastecendo&&!som.buf.succao&&Math.random()<0.2)som.bip(500,950,0.06,0.03,"triangle");
   // projéteis inimigos
