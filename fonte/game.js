@@ -302,7 +302,7 @@ function geoVeg(k,d){const h=d.h,w=h*d.asp;
    case"pedrao":return rochaG(h,w,1,[[0.4,0.37,0.33],[0.66,0.62,0.56]]);
    case"pedrinhas":return rochaG(h,w,5,[[0.42,0.39,0.35],[0.7,0.66,0.6]]);
   }return null}
-const VEG3D={capim:1,junco:1,pinheiro:1,pinheiro2:1,redonda:1,mata:1,cerrado:1,arbusto:1,pedrao:1,pedrinhas:1};
+const VEG3D={};   // vegetação com as fotos recortadas (texturas/veg)
 function texProc(tipo){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=tipo==='rocha'?'#b5b5b5':'#c8c8c8';g.fillRect(0,0,128,128);
   const rnd=(()=>{let s=tipo==='rocha'?7:3;return()=>{s=(s*16807)%2147483647;return s/2147483647}})();
   for(let i=0;i<(tipo==='rocha'?700:1100);i++){const x=rnd()*128,y=rnd()*128,v=Math.floor((tipo==='rocha'?120+rnd()*120:130+rnd()*125));g.fillStyle='rgb('+v+','+v+','+v+')';
@@ -887,7 +887,8 @@ const som={ac:null,motor:null,
     const dec=n=>new Promise(res=>{try{const b64=window.SND[n].split(",")[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
       a.decodeAudioData(u.buffer,r=>{this.buf[n]=r;res()},()=>res())}catch(e){res()}});
     const sfx=Object.keys(window.SND).filter(n=>n.indexOf("mus_")!==0),mus=Object.keys(window.SND).filter(n=>n.indexOf("mus_")===0);
-    (async()=>{await Promise.all(sfx.map(dec).concat(window.SND.mus_intro?[dec("mus_intro")]:[]));   // efeitos e a música da introdução juntos (o menu precisa dela logo); as das fases depois, uma por vez
+    (async()=>{for(const n of ["motor","vento","turbina","helice","metra"])if(window.SND[n])await dec(n);   // laços do avião primeiro: a decolagem da fase 1 já sai com som
+      await Promise.all(sfx.filter(n=>!this.buf[n]).map(dec).concat(window.SND.mus_intro?[dec("mus_intro")]:[]));   // efeitos e a música da introdução juntos (o menu precisa dela logo); as das fases depois, uma por vez
       await new Promise(r=>setTimeout(r,800));for(const n of mus.filter(m=>m!=="mus_intro")){await dec(n);await new Promise(r=>setTimeout(r,150))}})()},
   tocar(n,v,r,pan){const a=this.ac,b=this.buf[n];if(!a||!b)return false;try{const s=a.createBufferSource(),g=a.createGain();s.buffer=b;s.playbackRate.value=(r||1)*(0.95+Math.random()*0.1);g.gain.value=v;s.connect(g);if(pan&&a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=Math.max(-0.9,Math.min(0.9,pan));g.connect(p);p.connect(this.out||a.destination)}else g.connect(this.out||a.destination);s.start();(this.ult=this.ult||{})[n]=s;return s}catch(e){return false}},
   parar(n){try{if(this.ult&&this.ult[n])this.ult[n].stop()}catch(e){}},
@@ -897,10 +898,12 @@ const som={ac:null,motor:null,
   boom(gr,pan,vd){const ex=["explosao","explosao2","explosao3","explosao4"].filter(n=>this.buf[n]);let ok=false;if(ex.length){let i=Math.floor(Math.random()*ex.length);if(ex.length>1&&ex[i]===this._ultEx)i=(i+1)%ex.length;this._ultEx=ex[i];ok=this.tocar(ex[i],(gr?1.0:0.75)*(vd||1),gr?1:1.15,pan)}if(ok)this.duck(gr?0.45:0.7,gr?0.5:0.2);else this.boomSint(gr)},
   tiroIni(tp,d,pan){const v=Math.max(0.3,Math.min(1,1.1-d/200));let ok;if(tp==='canhao')ok=this.tocar(['canhao1','canhao2','canhao3'][Math.floor(Math.random()*3)],0.8*v,1,pan);else ok=this.tocar(Math.random()<0.5?'rajada':'rajada2',0.6*v,1,pan);if(!ok)this.bip(220,90,0.18,0.05,'sawtooth')},
   ligarMotor(){this.ligarMotorSint();this.carregar()},
-  ajustarMotor(vel,on,atira,esc){esc=esc||1;this.ajustarMotorSint(vel,on);const a=this.ac;if(!a)return;
-    if(!this.laco&&this.buf.motor&&this.buf.vento&&this.buf.metra&&this.buf.helice){try{const mk=(n,v)=>{const s=a.createBufferSource(),g=a.createGain();s.buffer=this.buf[n];s.loop=true;g.gain.value=0;s.connect(g);g.connect(this.out||a.destination);s.start();return{s,g}};this.laco={m:mk("motor"),v:mk("vento")};this.laco.t=mk("metra");this.laco.h=mk("helice")}catch(e){}}
-    if(this.laco){try{const L=this.laco;const T=a.currentTime;L.m.s.playbackRate.setTargetAtTime(clamp(0.9+vel*0.003,0.9,1.15),T,0.15);L.m.g.gain.setTargetAtTime(on?0.2*esc:0,T,0.12);L.v.g.gain.setTargetAtTime(on?0.07*esc:0,T,0.12);if(L.t)L.t.g.gain.setTargetAtTime(on&&atira?0.1:0,T,0.05);
-      if(this.motor){this.motor.g.gain.value=0;this.motor.go.gain.value=0}}catch(e){}}}
+  ajustarMotor(vel,on,atira,esc,turb){esc=esc||1;this.ajustarMotorSint(vel,on);const a=this.ac;if(!a)return;
+    if(!this.laco)this.laco={};const L=this.laco;
+    for(const[k,n]of[["m","motor"],["v","vento"],["t","metra"],["h","helice"],["u","turbina"]])if(!L[k]&&this.buf[n]){try{const b=this.buf[n],s=a.createBufferSource(),g=a.createGain();s.buffer=b;s.loop=true;if(n==="turbina"){s.loopStart=0.04;s.loopEnd=b.duration-0.04}g.gain.value=0;s.connect(g);g.connect(this.out||a.destination);s.start();L[k]={s,g}}catch(e){}}   // cada laço começa assim que o seu arquivo fica pronto
+    try{const T=a.currentTime;if(L.m){L.m.s.playbackRate.setTargetAtTime(clamp(0.9+vel*0.003,0.9,1.15),T,0.15);L.m.g.gain.setTargetAtTime(on?0.2*esc:0,T,0.12)}if(L.v)L.v.g.gain.setTargetAtTime(on?0.07*esc:0,T,0.12);if(L.t)L.t.g.gain.setTargetAtTime(on&&atira?0.1:0,T,0.05);
+      if(L.u){L.u.g.gain.setTargetAtTime(turb||0,T,0.35);L.u.s.playbackRate.setTargetAtTime(clamp(0.92+vel*0.0025,0.92,1.08),T,0.3)}
+      if(this.motor){this.motor.g.gain.value=0;this.motor.go.gain.value=0}}catch(e){}}
 };
 
 /* ================= ESTADO DO JOGO ================= */
@@ -990,6 +993,7 @@ const _liberar=()=>{try{const a=som.ctx();if(!a)return;som.carregar();
     if(!som._mudoOk){som._mudoOk=1;const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}   // toca um quadro mudo: destrava o iOS
     }catch(e){}};
 ["pointerdown","touchend","click","keydown"].forEach(e=>addEventListener(e,_liberar,true));
+setTimeout(()=>{try{som.carregar()}catch(e){}},400);   // decodifica os sons já ao abrir (não precisa de toque); o toque só libera a reprodução
 document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&som.ac)som.ac.resume()}catch(e){}});
 setInterval(()=>{try{const a=som.ac;if(a&&!document.hidden&&!pausado&&a.state!=="running")a.resume().catch(()=>{})}catch(e){}},1000);
 document.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("button")&&som.ac)som.tocar("clique",0.45,1)},true);
@@ -1222,7 +1226,6 @@ function montarCena(pontos,toque,dur,tipo,fim){
   cena={tipo,curva,L,s:0,v:tipo==="pouso"?vel:2,sToque,fim,t:0,rolar:0,dirAnt:null,parado:false};
 }
 function iniciarPouso(){ // aproximação de ~900 m: curva suave até o eixo da pista, rampa de 3,5°, arredondamento, frenagem e táxi até o hangar 1
-  som.tocar("pouso",0.7,1);
   estado="cena";const k=faseAtual+1;const B=baseDaFase(k);atualizarBases();if(!B.obj)construirBase(B);
   projs.forEach(p=>scene.remove(p.obj));projs=[];
   ents=ents.filter(e=>{if(e.t!=="ponte"){scene.remove(e.obj);return false}return true});
@@ -1286,7 +1289,7 @@ function passoPouso(dt){
   const atras=new THREE.Vector3(-Math.sin(c.psi),0,-Math.cos(c.psi));
   const alvoCam=new THREE.Vector3(c.x,c.y,c.z).addScaledVector(atras,17).add(new THREE.Vector3(0,6.5,0));
   camPos.lerp(alvoCam,1-Math.exp(-(c.fase==="voo"?5:3)*dt));camera.position.copy(camPos);camera.lookAt(c.x,c.y+1,c.z);
-  som.ajustarMotor(c.v,true,false);
+  som.ajustarMotor(c.v,true,false,0.6,c.parado?0:c.fase==="voo"?0.75:0.3+0.45*clamp(c.v/30,0,1));
   if(c.esp>1.3&&!c.parado){c.parado=true;setTimeout(()=>{const f=c.fim;cena=null;f&&f()},300)}
 }
 function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em semicírculo, corrida com aceleração constante, rotação, subida com ângulo de trajetória suavizado
@@ -1380,7 +1383,7 @@ function passoDecolagem(dt){
   const alvoCam=new THREE.Vector3(c.x,c.y,c.z).addScaledVector(atras,17).add(new THREE.Vector3(0,6.5,0));
   camPos.lerp(alvoCam,1-Math.exp(-(c.fase==="ar"?5:3)*dt));camera.position.copy(camPos);camera.lookAt(c.x,c.y+1,c.z);
   const r=c.z-c.zFim;$("fade").style.opacity=r<40?clamp(1-r/40,0,1).toFixed(2):0;
-  som.ajustarMotor(c.v,true,false,0.35*clamp(c.v/25,0,1));
+  som.ajustarMotor(c.v,true,false,0.35*clamp(c.v/25,0,1),c.parado?0:0.35+0.4*clamp(c.v/50,0,1));
   if((r<=0||c.pular)&&!c.parado){c.parado=true;setTimeout(()=>{const f=c.fim;cena=null;f&&f()},100)}
 }
 function passoCena(dt){
@@ -1687,7 +1690,7 @@ function passo(dt){
   }
   if(cabine&&estado!=="menu"&&!auto){jato.visible=false;escudo.visible=false;atualizarPainel()}
   // som
-  som.ajustarMotor(vel,estado==="jogando"||estado==="menu",estado==="jogando",estado==="menu"?0:0.125);{const dc=$("somDica");if(dc)dc.style.display=(estado==="menu"&&!(som.ac&&som.ac.state==="running"))?"block":"none"}
+  if(estado!=="cena")som.ajustarMotor(vel,estado==="jogando"||estado==="menu",estado==="jogando",estado==="menu"?0:0.125);{const dc=$("somDica");if(dc)dc.style.display=(estado==="menu"&&!(som.ac&&som.ac.state==="running"))?"block":"none"}
   // HUD
   if(estado!=="menu"){
     $("pontos").textContent=pontos;$("recorde").textContent="👑 "+Math.max(recorde,pontos);
