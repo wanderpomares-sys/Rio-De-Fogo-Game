@@ -38,8 +38,11 @@ html,body{background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe 
 #combBar{height:100%;width:100%;background:#3dd68c;transition:width .1s}
 .fuel .lb{font-size:11px;font-weight:800;letter-spacing:2px;margin-top:4px;text-shadow:0 1px 4px #000}
 #combBaixo{position:absolute;top:120px;left:0;right:0;text-align:center;font-weight:900;color:#ff4d4d;font-size:20px;text-shadow:0 2px 6px #000;opacity:0}
-#joy{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(250px,64vw);height:84px;border-radius:44px;background:rgba(0,0,0,.32);border:2px solid rgba(255,255,255,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);pointer-events:auto;touch-action:none;display:none}
+#joy{position:fixed;right:14px;left:auto;bottom:calc(26px + env(safe-area-inset-bottom));transform:none;width:min(200px,52vw);height:84px;border-radius:44px;background:rgba(0,0,0,.32);border:2px solid rgba(255,255,255,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);pointer-events:auto;touch-action:none;display:none}
 #hud.on~#joy{display:block}
+#fogoBtn{position:fixed;left:14px;bottom:calc(22px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;z-index:6;pointer-events:auto;touch-action:none;display:none;border:3px solid rgba(255,255,255,.85);background:radial-gradient(circle at 35% 30%,#ff8a5c 0%,#e5302b 55%,#8f1713 100%);color:#fff;font:900 17px system-ui;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,.6);box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 -6px 12px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
+#fogoBtn.on{transform:scale(.93);background:radial-gradient(circle at 35% 30%,#ffd27a 0%,#ff6a1a 55%,#b3200f 100%);box-shadow:0 0 26px rgba(255,140,40,.8),inset 0 -6px 12px rgba(0,0,0,.25)}
+#hud.on~#fogoBtn{display:block}
 #joy:before,#joy:after{content:"◀";position:absolute;top:50%;left:16px;transform:translateY(-50%);font-size:22px;color:rgba(255,255,255,.7)}
 #joy:after{content:"▶";left:auto;right:16px}
 #knob{position:absolute;left:50%;top:50%;width:70px;height:70px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#fff 0%,#d9dde3 35%,#8e97a3 100%);box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .12s}
@@ -76,11 +79,13 @@ body.modoCabine .fuel,body.modoCabine #vel{display:none}
 #luzMotor{background:#12331f;color:#5dff9b;border-color:#2d7a4b;box-shadow:inset 0 1px 2px #000,0 0 6px rgba(60,255,140,.35)}
 @media (orientation:landscape){.instr.peq{display:none}#painel{padding-top:10px;grid-template-columns:1fr 1fr 1fr}#mfd{visibility:hidden}#slotMapa{position:fixed;right:12px;top:calc(122px + env(safe-area-inset-top));width:70px;max-width:none;visibility:visible}#mfdBt{display:none}#hudSvg{transform:scale(1.85);transform-origin:50% 37.5%}}
 body.modoCabine #joy{bottom:calc(8px + env(safe-area-inset-bottom));z-index:3;background:rgba(10,12,14,.65)}
+body.modoCabine #fogoBtn{bottom:calc(8px + env(safe-area-inset-bottom));width:80px;height:80px}
 body.modoCabine .top{background:none}
 body.modoCabine #combBaixo,body.modoCabine #abast{top:40%}
 
 #musBtn,#mudoBtn{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;pointer-events:auto;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.45);color:#fff;font-size:16px;padding:6px 11px;border-radius:12px;cursor:pointer}
 #mudoBtn{left:60px}
+#hud.on~#musBtn,#hud.on~#mudoBtn{bottom:calc(124px + env(safe-area-inset-bottom))}
 #musBtn.off,#mudoBtn.off{opacity:.55;position:fixed}
 #musBtn.off:after,#mudoBtn.off:after{content:"";position:absolute;left:5px;right:5px;top:50%;height:3px;background:#ff4d4d;border-radius:2px;transform:rotate(-35deg);box-shadow:0 0 3px #000}
 #pausaBtn{position:fixed;right:12px;top:calc(76px + env(safe-area-inset-top));z-index:6;pointer-events:auto;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.45);color:#fff;font-weight:800;font-size:15px;padding:7px 13px;border-radius:12px;display:none;backdrop-filter:blur(4px)}
@@ -106,7 +111,7 @@ body.cinema #cinebarT,body.cinema #cinebarB{height:9vh}
 #fcTit{font-size:32px;font-weight:900;color:#ffc53d;text-shadow:0 3px 14px #000}
 #fcInfo{font-size:17px;color:#eef;line-height:1.5;text-shadow:0 2px 8px #000}
 .b3{background:linear-gradient(135deg,#2fb5ff,#1d6fe0)}
-body.auto #joy,body.auto #camBtn,body.auto .fuel{display:none!important}
+body.auto #joy,body.auto #fogoBtn,body.auto #camBtn,body.auto .fuel{display:none!important}
 #msg{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffc53d;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .25s;pointer-events:none}
 #msg.on{opacity:1}
 </style>
@@ -177,6 +182,7 @@ body.auto #joy,body.auto #camBtn,body.auto .fuel{display:none!important}
 <button id="pausaBtn">⏸</button><button id="musBtn" title="Música">🎵</button><button id="mudoBtn" title="Efeitos">🔊</button><div id="somDica" style="position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:45;display:none;padding:8px 14px;border-radius:20px;background:rgba(0,0,0,.55);color:#fff;font:600 13px system-ui;pointer-events:none;white-space:nowrap">🔊 Toque na tela para ligar o som</div>
 <button id="camBtn">🛩️ CABINE</button>
 <div id="joy"><div id="knob"></div></div>
+<button id="fogoBtn">FOGO</button>
 <div id="iniciarFase"><div id="faseTxt">FASE 1</div><button class="btn b1" id="iniciarBtn">▶ INICIAR FASE</button></div>
 <div id="faseConc"><div id="fcTit">FASE 1 CONCLUÍDA!</div><div id="fcInfo"></div><button class="btn b1" id="btnProx">PRÓXIMA FASE ▶</button><button class="btn b3" id="btnRep">↻ REPETIR FASE</button></div>
 <div id="msg"></div>
@@ -186,7 +192,7 @@ body.auto #joy,body.auto #camBtn,body.auto .fuel{display:none!important}
   <div class="logo">RIO DE<br>FOGO<span>GAME</span></div>
   <div class="tag">DESTRUA AS PONTES · CRUZE O RIO · SOBREVIVA</div>
   <div id="ajuda">
-  <p>O caça segue o rio e atira sozinho. Use o <b>botão redondo</b> embaixo: segure para a direita ou para a esquerda para desviar. Soltou, ele para.</p>
+  <p>O caça segue o rio sozinho. Use o <b>botão redondo</b> à direita para desviar: segure para a direita ou para a esquerda, soltou, ele para. Segure o botão vermelho <b>FOGO</b> à esquerda para disparar a metralhadora (no teclado: Espaço).</p>
   <p>Cuidado com os <b>canhões nas margens</b> e os helicópteros armados: os tiros deles podem ser destruídos com os seus. São 10 fases: derrube todas as pontes da fase e o avião pousa sozinho na base. Ilhas dividem o rio: escolha o canal.</p>
   <p>Não bata nas margens. Passe <b>por cima</b> dos tanques listrados com luz verde para abastecer (os tiros não destroem os tanques). Derrube as pontes para avançar.</p>
   </div>

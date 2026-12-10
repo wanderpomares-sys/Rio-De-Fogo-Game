@@ -766,9 +766,9 @@ function criarTanque(){
   const t=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,4.2,18),new THREE.MeshStandardMaterial({map:texFuel,roughness:0.35,metalness:0.2}));t.position.y=2.7;g.add(t);
   const tampa=new THREE.Mesh(new THREE.SphereGeometry(1.4,18,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xd42a2a,roughness:0.35}));tampa.position.y=4.8;g.add(tampa);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});
-  const farol=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,26,16,1,true),new THREE.MeshBasicMaterial({color:0x3dff8a,transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  const farol=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,26,16,1,true),new THREE.MeshBasicMaterial({color:0x2fe07a,transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
   farol.position.y=13;g.add(farol);g.userData.farol=farol;
-  const anel=new THREE.Mesh(new THREE.RingGeometry(4.2,5,32),new THREE.MeshBasicMaterial({color:0x3dff8a,transparent:true,opacity:0.6,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  const anel=new THREE.Mesh(new THREE.RingGeometry(4.2,5,32),new THREE.MeshBasicMaterial({color:0x2fe07a,transparent:true,opacity:0.6,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
   anel.rotation.x=-Math.PI/2;anel.position.y=0.15;g.add(anel);g.userData.anel=anel;
   return g;
 }
@@ -868,11 +868,11 @@ function explosao(pos,grande){
 const som={ac:null,motor:null,
   mudo:false,mudoSfx:load("rio3d_mudo_sfx",false),mudoMus:load("rio3d_mudo_mus",false),mus:null,musN:null,
   ctx(){try{if(!this.ac){this.ac=new (window.AudioContext||window.webkitAudioContext)();this.bus(this.ac);this.aplicarMudo()}}catch(e){}return this.ac},
-  bus(a){try{const g=a.createGain();g.gain.value=1.6;const c=a.createDynamicsCompressor();c.threshold.value=-12;c.knee.value=10;c.ratio.value=4;c.attack.value=0.002;c.release.value=0.15;g.connect(c);c.connect(a.destination);this.out=g;const gm=a.createGain();gm.gain.value=1;gm.connect(a.destination);this.outMus=gm}catch(e){}},   // barramento mestre: ganho + compressor (celular toca baixo)
+  bus(a){try{const g=a.createGain();g.gain.value=2.0;const c=a.createDynamicsCompressor();c.threshold.value=-12;c.knee.value=10;c.ratio.value=4;c.attack.value=0.002;c.release.value=0.15;g.connect(c);c.connect(a.destination);this.out=g;const gm=a.createGain();gm.gain.value=1;gm.connect(a.destination);this.outMus=gm}catch(e){}},   // barramento mestre: ganho + compressor (celular toca baixo)
   musicaPara(n){const a=this.ac,bn=n;if(!a||n===this.musN||(n&&!this.buf[bn]))return;this.musN=n;const t=a.currentTime;
     if(this.mus){const m=this.mus;this.mus=null;try{m.g.gain.setTargetAtTime(0,t,0.4);m.s.stop(t+1.8)}catch(e){}}
     if(n){try{const s=a.createBufferSource(),g=a.createGain();s.buffer=this.buf[bn];s.loop=true;g.gain.value=0;if(n==='mus_intro'){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.27*(this._musEsc||1),t+7)}else g.gain.setTargetAtTime(0.2*(this._musEsc||1),t,1.5);s.connect(g);g.connect(this.outMus||this.out||a.destination);s.start();this.mus={s,g};this.musV=n==='mus_intro'?0.27:0.2}catch(e){}}},
-  aplicarMudo(){try{const t=this.ac.currentTime;if(this.out)this.out.gain.setTargetAtTime(this.mudoSfx?0:1.6,t,0.03);if(this.outMus)this.outMus.gain.setTargetAtTime(this.mudoMus?0:1,t,0.03)}catch(e){}},
+  aplicarMudo(){try{const t=this.ac.currentTime;if(this.out)this.out.gain.setTargetAtTime(this.mudoSfx?0:2.0,t,0.03);if(this.outMus)this.outMus.gain.setTargetAtTime(this.mudoMus?0:1,t,0.03)}catch(e){}},
   alternarSfx(){this.mudoSfx=!this.mudoSfx;save("rio3d_mudo_sfx",this.mudoSfx);this.ctx();this.aplicarMudo()},
   alternarMus(){this.mudoMus=!this.mudoMus;save("rio3d_mudo_mus",this.mudoMus);this.ctx();this.aplicarMudo()},
   bip(f1,f2,d,v,tipo){const a=this.ctx();if(!a)return;try{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=tipo||"square";o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0008,t+d);o.connect(g);g.connect(this.out||a.destination);o.start(t);o.stop(t+d+0.02)}catch(e){}},
@@ -901,7 +901,7 @@ const som={ac:null,motor:null,
   ajustarMotor(vel,on,atira,esc,turb){esc=esc||1;this.ajustarMotorSint(vel,on);const a=this.ac;if(!a)return;
     if(!this.laco)this.laco={};const L=this.laco;
     for(const[k,n]of[["m","motor"],["v","vento"],["t","metra"],["h","helice"],["u","turbina"]])if(!L[k]&&this.buf[n]){try{const b=this.buf[n],s=a.createBufferSource(),g=a.createGain();s.buffer=b;s.loop=true;if(n==="turbina"){s.loopStart=0.04;s.loopEnd=b.duration-0.04}g.gain.value=0;s.connect(g);g.connect(this.out||a.destination);s.start();L[k]={s,g}}catch(e){}}   // cada laço começa assim que o seu arquivo fica pronto
-    try{const T=a.currentTime;if(L.m){L.m.s.playbackRate.setTargetAtTime(clamp(0.9+vel*0.003,0.9,1.15),T,0.15);L.m.g.gain.setTargetAtTime(on?0.2*esc:0,T,0.12)}if(L.v)L.v.g.gain.setTargetAtTime(on?0.07*esc:0,T,0.12);if(L.t)L.t.g.gain.setTargetAtTime(on&&atira?0.1:0,T,0.05);
+    try{const T=a.currentTime;if(L.m){L.m.s.playbackRate.setTargetAtTime(clamp(0.9+vel*0.003,0.9,1.15),T,0.15);L.m.g.gain.setTargetAtTime(on?0.2*esc:0,T,0.12)}if(L.v)L.v.g.gain.setTargetAtTime(on?0.07*esc:0,T,0.12);if(L.t)L.t.g.gain.setTargetAtTime(on&&atira?0.3:0,T,0.02);
       if(L.u){L.u.g.gain.setTargetAtTime(turb||0,T,0.35);L.u.s.playbackRate.setTargetAtTime(clamp(0.92+vel*0.0025,0.92,1.08),T,0.3)}
       if(this.motor){this.motor.g.gain.value=0;this.motor.go.gain.value=0}}catch(e){}}
 };
@@ -931,7 +931,7 @@ function novoJogo(k){
   som.ligarMotor();camIni=false;snap={pontos:0,vidas:3};iniciarDecolagem(k);som.tocar("vitoria",0.55,1);
 }
 function comecarFase(){
-  $("iniciarFase").classList.remove("on");estado="jogando";invul=1.5;comb=100;vel=36;trem.visible=false;camIni=false;
+  $("iniciarFase").classList.remove("on");estado="jogando";yawIni=false;vxS=0;invul=1.5;comb=100;vel=36;trem.visible=false;camIni=false;
   snap={pontos,vidas};aviso("FASE "+(faseAtual+1)+" · "+(FASES[faseAtual]-1)+" PONTES",2.2);
 }
 let _alT=0;let ultComb=0;
@@ -973,7 +973,7 @@ function bater(){
       $("over").classList.add("on");$("hud").classList.remove("on")},1600);
     return;
   }
-  setTimeout(()=>{const ihR=ilha(pz);alvoX=ofs=ihR>0.5?-(ihR+hw(pz))/2:0;px=cx(pz)+ofs;comb=100;invul=2.5;jato.visible=true;
+  setTimeout(()=>{const ihR=ilha(pz);alvoX=ofs=ihR>0.5?-(ihR+hw(pz))/2:0;px=cx(pz)+ofs;comb=100;invul=2.5;jato.visible=true;yawIni=false;vxS=0;
     ents=ents.filter(e=>{if(e.t!=="ponte"&&Math.abs(e.z-pz)<160){scene.remove(e.obj);return false}return true});projs.forEach(p=>scene.remove(p.obj));projs=[];
     estado="jogando";aviso("VIDAS: "+vidas,1.2)},1300);
 }
@@ -986,7 +986,14 @@ joyEl.addEventListener("pointerdown",e=>{e.preventDefault();try{joyEl.setPointer
 joyEl.addEventListener("pointermove",e=>{if(joyEl.classList.contains("on"))joyMover(e)});
 const joySolta=()=>{joyEl.classList.remove("on");joy=0;knob.style.transform="translate(-50%,-50%)"};
 joyEl.addEventListener("pointerup",joySolta);joyEl.addEventListener("pointercancel",joySolta);
-const teclas={};addEventListener("keydown",e=>teclas[e.code]=true);addEventListener("keyup",e=>teclas[e.code]=false);
+const teclas={};addEventListener("keydown",e=>{teclas[e.code]=true;if(e.code==="Space")e.preventDefault()});addEventListener("keyup",e=>teclas[e.code]=false);
+// gatilho da metralhadora: só dispara enquanto o botão FOGO (ou Espaço) estiver pressionado
+let gatilhoTouch=false;const fogoEl=$("fogoBtn");
+fogoEl.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();try{fogoEl.setPointerCapture(e.pointerId)}catch(_){}gatilhoTouch=true;fogoEl.classList.add("on")});
+const fogoSolta=()=>{gatilhoTouch=false;fogoEl.classList.remove("on")};
+fogoEl.addEventListener("pointerup",fogoSolta);fogoEl.addEventListener("pointercancel",fogoSolta);fogoEl.addEventListener("lostpointercapture",fogoSolta);
+addEventListener("blur",fogoSolta);
+function gatilho(){return gatilhoTouch||!!teclas.Space||!!teclas.KeyZ||!!teclas.ControlLeft}
 $("go").onclick=()=>novoJogo(0);// desbloqueio de áudio (iOS/Android exigem gesto de toque/clique; mantém tentando até o contexto estar "running")
 const _liberar=()=>{try{const a=som.ctx();if(!a)return;som.carregar();
     if(a.state!=="running"&&!som.mudo){const r=a.resume();if(r&&r.catch)r.catch(()=>{})}
@@ -1499,7 +1506,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 addEventListener("resize",resize);resize();
 
 const camPos=new THREE.Vector3(),camAlvo=new THREE.Vector3(),olhar=new THREE.Vector3();
-let ultimo=performance.now(),tempo=0,rolagem=0,camIni=false;
+let ultimo=performance.now(),tempo=0,rolagem=0,camIni=false,vxS=0,yawS=0,yawIni=false;
 for(let k=0;k<=FASES.length;k++)baseDaFase(k);
 resetMundo();
 camera.position.set(cx(0),16,28);
@@ -1568,13 +1575,16 @@ function passo(dt){
   const lim=Math.max(2,hw(pz)-2.6);
   alvoX=clamp(alvoX,-lim,lim);
   const ofsAntes=ofs;
-  ofs+=clamp((alvoX-ofs)*(1-Math.exp(-12*dt)),-36*dt,36*dt);ofs=clamp(ofs,-lim,lim);
+  ofs+=clamp((alvoX-ofs)*(1-Math.exp(-7*dt)),-34*dt,34*dt);ofs=clamp(ofs,-lim,lim);
   px=cx(pz)+ofs;
   const vx=(ofs-ofsAntes)/Math.max(dt,1e-4);
   rumo=Math.atan2(cx(pz-6)-cx(pz),6); // direção do rio
-  rolagem=lerp(rolagem,clamp(-vx*0.02-rumo*0.8,-0.55,0.55),1-Math.exp(-5*dt));
+  vxS=lerp(vxS,clamp(vx,-40,40),1-Math.exp(-6*dt));   // velocidade lateral suavizada: o bico aponta para onde o avião realmente anda
+  const yawAlvo=-(rumo+0.5*Math.atan2(vxS,Math.max(vel,24)));
+  if(!yawIni){yawS=yawAlvo;yawIni=true}else yawS=lerp(yawS,yawAlvo,1-Math.exp(-9*dt));
+  rolagem=lerp(rolagem,clamp(-vxS*0.015-rumo*0.8,-0.42,0.42),1-Math.exp(-5*dt));
   jato.position.set(px,ALT+Math.sin(tempo*2.1)*0.15,pz);
-  jato.rotation.set(0.04+Math.sin(tempo*1.7)*0.02,-rumo,rolagem);
+  jato.rotation.set(0.04+Math.sin(tempo*1.7)*0.02+Math.abs(vxS)*0.0008,yawS,rolagem);
   jato.userData.chama.scale.set(1,0.8+Math.random()*0.4+vel*0.006,1);
   if(invul>0){invul-=dt}
   if(estado==="jogando"||estado==="pronto")jato.visible=true;
@@ -1591,7 +1601,7 @@ function passo(dt){
     if(d>0.3)bater();
     if(secDe(pz+20)>=FASE_INI[faseAtual+1]-1&&estado==="jogando"){iniciarPouso();return}
     // tiros
-    tiroT-=dt;if(tiroT<=0){tiroT=0.11;
+    const atirando=gatilho();tiroT-=dt;if(!atirando)tiroT=Math.min(tiroT,0);else if(tiroT<=0){tiroT=0.11;
       for(const s of[-1,1]){const m=new THREE.Mesh(geoBala,matBala);const bo=ofs+s*1.1;m.position.set(cx(pz-3)+bo,ALT-0.15,pz-3);scene.add(m);balas.push({obj:m,vida:1.1,ofs:bo})}
       if(!(som.laco&&som.laco.t))som.bip(1500,500,0.045,0.018)}
     if(comb<=0){comb=0;bater()}
@@ -1690,7 +1700,7 @@ function passo(dt){
   }
   if(cabine&&estado!=="menu"&&!auto){jato.visible=false;escudo.visible=false;atualizarPainel()}
   // som
-  if(estado!=="cena")som.ajustarMotor(vel,estado==="jogando"||estado==="menu",estado==="jogando",estado==="menu"?0:0.125);{const dc=$("somDica");if(dc)dc.style.display=(estado==="menu"&&!(som.ac&&som.ac.state==="running"))?"block":"none"}
+  if(estado!=="cena")som.ajustarMotor(vel,estado==="jogando"||estado==="menu",estado==="jogando"&&gatilho(),estado==="menu"?0:0.8);{const dc=$("somDica");if(dc)dc.style.display=(estado==="menu"&&!(som.ac&&som.ac.state==="running"))?"block":"none"}
   // HUD
   if(estado!=="menu"){
     $("pontos").textContent=pontos;$("recorde").textContent="👑 "+Math.max(recorde,pontos);
@@ -1729,5 +1739,5 @@ function quadro(t){
   renderer.render(scene,camera);requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);
-window.__jogo={bot(){joy=0;const f=ents.find(e=>e.t!=='ponte'&&e.t!=='comb'&&e.z<pz&&e.z>pz-60&&Math.abs(e.x-px)<6);alvoX=f?(f.x>px?-10:10):0},get vidas(){return vidas},get comb(){return comb},get estado(){return estado},novoJogo,get pontos(){return pontos},get pz(){return pz}};
+window.__jogo={bot(){joy=0;const f=ents.find(e=>e.t!=='ponte'&&e.t!=='comb'&&e.z<pz&&e.z>pz-60&&Math.abs(e.x-px)<6);alvoX=f?(f.x>px?-10:10):0},get vidas(){return vidas},get balas(){return balas.length},get atirando(){return gatilho()},get comb(){return comb},get estado(){return estado},novoJogo,get pontos(){return pontos},get pz(){return pz}};
 })();
