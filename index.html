@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261212.1658";
+<script>/*VERSAO*/window.BUILD_ID="261213.1321";
 (function(){var K="rdf_reload_"+window.BUILD_ID;
 function ver(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
  if(j&&j.v&&j.v!==window.BUILD_ID){var jog=document.getElementById("hud")&&document.getElementById("hud").classList.contains("on");
@@ -1567,7 +1567,7 @@ function construirBase(B){
 }
 function atualizarBases(){
   for(const r of radaresBase)if(r.parent&&r.parent.parent)r.rotation.y+=0.025;
-  const k=faseDe(pz);for(const kk of[k,k+1]){if(kk>FASES.length)continue;const B=baseDaFase(kk);if(!B.obj&&Math.abs(B.zb-pz)<900)construirBase(B)}
+  const k=faseDe(pz);for(const kk of[k,k+1]){if(kk>FASES.length)continue;const B=baseDaFase(kk);if(!B.obj&&Math.abs(B.zb-pz)<1700)construirBase(B)}
   for(const kk in BASES){const B=BASES[kk];if(B.obj&&B.zb>pz+600){scene.remove(B.obj);B.obj=null}}
 }
 
@@ -1590,7 +1590,7 @@ function iniciarPouso(){ // aproximação de ~900 m: curva suave até o eixo da 
   const zT=zb+185,zA=zb+960-B.Lr,zS=pz,px0=px;   // a rampa aponta para zb+185; o arredondamento faz tocar perto de zb+110
   const ss=u=>u*u*(3-2*u),gl=Math.tan(3.5*R);
   const xN=z=>xAprox(B,z);
-  const yG=z=>YG+Math.max(0,z-zT)*gl;   // rampa de planeio
+  const yG=z=>YG+Math.max(0,z-zT)*gl;const y0=jato.position.y,zS0=pz,yP=z=>Math.min(yG(z),y0+(zS0-z)*Math.tan(7*R));   // sobe a 7° saindo da altitude em que o jogador estava e encontra a rampa por baixo   // rampa de planeio
   const yC=z=>{if(z<=zb+185)return -1e9;let h=0;const x=xN(z);for(let d=-25;d<=25;d+=12.5)h=Math.max(h,altura(x+d,z));return h+(z<zb+300?3:7)};   // piso de segurança sobre o terreno (asas incluídas)
   // trajeto no solo: eixo da pista até z=-33 e curva de 90° (r=12) para a porta do hangar 1
   const G=[];const pt=(u,z,du,dz)=>G.push({x:bx+L*u,z:zb+z,psi:Math.atan2(L*du,dz)});
@@ -1599,9 +1599,9 @@ function iniciarPouso(){ // aproximação de ~900 m: curva suave até o eixo da 
   for(let t=0;t<=Math.PI/2+1e-6;t+=Math.PI/48)pt(12-12*Math.cos(t),-33-12*Math.sin(t),Math.sin(t),-Math.cos(t));
   for(let u=13;u<=14;u+=0.5)pt(u,-45,1,0);
   const cum=[0];for(let i=1;i<G.length;i++)cum.push(cum[i-1]+Math.hypot(G[i].x-G[i-1].x,G[i].z-G[i-1].z));
-  cena={ini:{x:px,z:pz,y:jato.position.y,v:vel},tipo:"pouso",G,cum,iArc0,fase:"voo",x:px,y:jato.position.y,z:pz,psi:Math.PI,gamma:0,theta:0,v:Math.max(vel,44),roll:0,w:0,s:0,t:0,zb,YG,zT,zA,xN,yG,yC,esp:0,parado:false,
+  cena={ini:{x:px,z:pz,y:jato.position.y,v:vel},tipo:"pouso",G,cum,iArc0,fase:"voo",x:px,y:jato.position.y,z:pz,psi:Math.PI,gamma:0,theta:0,v:Math.max(vel,44),roll:0,w:0,s:0,t:0,zb,YG,zT,zA,xN,yG,yP,yC,esp:0,parado:false,
     fim:()=>faseConcluida(k)};
-  camPos.set(px,jato.position.y+6.5,pz+17);
+  camPos.copy(camera.position);   // a câmera continua de onde estava e só vai se afastando devagar: sem corte
   aviso("FASE "+k+" CONCLUÍDA! PILOTO AUTOMÁTICO",2.5);invul=0;
 }
 function fisicaPouso(c,dt){
@@ -1612,10 +1612,10 @@ function fisicaPouso(c,dt){
     const w=clamp(e*1.8,-0.12,0.12);c.psi+=w*dt;
     if(c.z<c.zA-20){const q=1-Math.exp(-0.7*dt);c.x+=(c.xN(c.z)-c.x)*q;c.psi+=Math.atan2(Math.sin(Math.PI-c.psi),Math.cos(Math.PI-c.psi))*q}   // reta final: trava no eixo da pista
     c.w=lerp(c.w,w,1-Math.exp(-3*dt));c.roll=Math.atan(c.v*c.w/9.81);
-    const h=c.y-c.YG;const Dl=c.v*4;let gc=c.z<c.zA+60?-3.5*R-Math.atan2(c.y-c.yG(c.z),c.v*2.5):Math.atan2(c.yG(c.z-Dl)-c.y,Dl);   // na final: segue a rampa de 3,5° corrigindo o desvio; antes: persegue o ponto 4 s à frente
-    for(let d=60;d<=420;d+=60)gc=Math.max(gc,Math.atan2(Math.max(c.yC(c.z-d),ALT)-c.y,d));gc=clamp(gc,-6.5*R,11*R);   // segue a rampa olhando 5 s à frente e respeita o terreno até 420 m
+    const h=c.y-c.YG;const Dl=c.v*4;let gc=c.z<c.zA+60?-3.5*R-Math.atan2(c.y-c.yG(c.z),c.v*2.5):Math.atan2(c.yP(c.z-Dl)-c.y,Dl);   // na final: segue a rampa de 3,5° corrigindo o desvio; antes: persegue o ponto 4 s à frente
+    for(let d=40;d<=640;d+=40)gc=Math.max(gc,Math.atan2(Math.max(c.yC(c.z-d)+(c.z-d>c.zb+450?4:0),ALT)-c.y,d));gc=clamp(gc,-6.5*R,11*R);   // segue a rampa olhando 5 s à frente e respeita o terreno até 420 m
     if(h<4&&c.z<c.zb+200)gc=h<1.5?-1.0*R:-1.7*R;      // arredondamento: afunda ~1 m/s no toque
-    c.gamma+=clamp((gc-c.gamma)*1.4,-3.2*R,4*R)*dt;
+    c.gamma+=clamp((gc-c.gamma)*1.4,-3.2*R,(c.z>c.zb+500?8:4)*R)*dt;
     c.x+=Math.sin(c.psi)*c.v*Math.cos(c.gamma)*dt;c.z+=Math.cos(c.psi)*c.v*Math.cos(c.gamma)*dt;c.y+=c.v*Math.sin(c.gamma)*dt;
     const th=c.gamma+(h<4&&c.z<c.zb+200?8:5)*R;c.theta+=clamp((th-c.theta)*2,-3*R,5*R)*dt;
     if(c.y<=c.YG&&c.z<c.zb+175){c.y=c.YG;c.fase="roda";let i=0;while(i<G.length-1&&G[i].z>c.z)i++;c.s=cum[i];c.gamma=0;c.roll=0;c.tToque=c.t;som.tocar("boom",0.25,1.6)}
@@ -1647,7 +1647,7 @@ function passoPouso(dt){
   jato.userData.chama.scale.set(1,0.5+c.v*0.02,1);
   const atras=new THREE.Vector3(-Math.sin(c.psi),0,-Math.cos(c.psi));
   const alvoCam=new THREE.Vector3(c.x,c.y,c.z).addScaledVector(atras,17).add(new THREE.Vector3(0,6.5,0));
-  camPos.lerp(alvoCam,1-Math.exp(-(c.fase==="voo"?5:3)*dt));camera.position.copy(camPos);camera.lookAt(c.x,c.y+1,c.z);
+  camPos.lerp(alvoCam,1-Math.exp(-(c.fase==="voo"?lerp(0.9,5,clamp(c.t/5,0,1)):3)*dt));camera.position.copy(camPos);camera.lookAt(c.x,c.y+1,c.z);
   som.ajustarMotor(c.v,true,false,0.6,c.parado?0:c.fase==="voo"?0.75:0.3+0.45*clamp(c.v/30,0,1));
   if(c.esp>1.3&&!c.parado){c.parado=true;setTimeout(()=>{const f=c.fim;cena=null;f&&f()},300)}
 }
