@@ -16,7 +16,12 @@ const FASE_INI=[0];for(const n of FASES)FASE_INI.push(FASE_INI[FASE_INI.length-1
 function faseDe(z){const sc=secDe(z);for(let k=0;k<FASES.length;k++)if(sc<FASE_INI[k+1])return k;return FASES.length-1}
 function difDe(z){const k=faseDe(z),sc=secDe(z);return k+clamp((sc-FASE_INI[k])/FASES[k],0,1)*0.7}
 let estreitaFase=1;
-function estreita(z){return Math.max(0.72,1-faseDe(z)*0.03)}
+function fatorLarg(z){const k=faseDe(z),f=REGIOES[regDeFase(k)].larg,z0=-FASE_INI[k]*PONTE_CADA,z1=-FASE_INI[k+1]*PONTE_CADA;
+  const ds=z0-z,de=z-z1;let r=f;
+  if(k>0&&ds<260)r=lerp((REGIOES[regDeFase(k-1)].larg+f)/2,f,suave(0,260,ds));
+  if(k<FASES.length-1&&de<260)r=lerp((REGIOES[regDeFase(k+1)].larg+f)/2,r,suave(0,260,de));
+  return r}
+function estreita(z){return clamp(Math.max(0.72,1-faseDe(z)*0.03)*fatorLarg(z),0.66,1.3)}
 function hw(z){
   let w=(30+7*Math.sin(z*0.0067+2)+3*Math.sin(z*0.019))*estreita(z);
   const dPonte=Math.abs(((-z)%PONTE_CADA+PONTE_CADA)%PONTE_CADA-PONTE_CADA/2); // distância à ponte
@@ -37,26 +42,26 @@ function ILHA(sc){ // ilha no meio da seção sc (ou null)
 function suave(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 function ilha(z){const I=ILHA(secDe(z));if(!I)return 0;const t=Math.abs(z-I.zc);if(t>I.L)return 0;return I.max*suave(I.L,I.L-70,t)*(0.92+0.08*Math.sin(z*0.05))}
 const REGIOES=[
- {nome:"VALE VERDE",grama:0x56803a,grama2:0x3b6427,seca:0x8a8a4a,rocha:0x787068,rocha2:0x5d5852,areia:0xb9a57a,top:0x2f6fb8,hor:0xbcd6ea,sol:0xffe2b8,solI:1.9,morro:1},
- {nome:"CÂNION VERMELHO",grama:0x8a7a3a,grama2:0x6e6230,seca:0xa8864a,rocha:0xa8603e,rocha2:0x7e4630,areia:0xd2a46e,top:0x3a78c0,hor:0xe3c9a6,sol:0xffd29a,solI:2.1,morro:1.45},
- {nome:"ENTARDECER",grama:0x5a7034,grama2:0x3e5428,seca:0x8a7a44,rocha:0x7a6a62,rocha2:0x5a4c48,areia:0xc29a70,top:0x3b3f86,hor:0xf2a36a,sol:0xff9a5a,solI:1.7,morro:1.1},
- {nome:"MATA FECHADA",grama:0x2f6a2a,grama2:0x1f4e20,seca:0x4f6a2e,rocha:0x5e665e,rocha2:0x474e48,areia:0x8f8462,top:0x56789a,hor:0xb7c8c4,sol:0xf2f0dc,solI:1.5,morro:0.9},
- {nome:"RIO GELADO",grama:0xe3ebf0,grama2:0xc4d3dd,seca:0xb4c2cc,rocha:0x8a98a4,rocha2:0x66747f,areia:0xeef3f6,top:0x6a8cb4,hor:0xdde9f3,sol:0xeaf2ff,solI:1.5,morro:1.35,
+ {nome:"VALE VERDE",larg:1,obst:[],vento:0,grama:0x56803a,grama2:0x3b6427,seca:0x8a8a4a,rocha:0x787068,rocha2:0x5d5852,areia:0xb9a57a,top:0x2f6fb8,hor:0xbcd6ea,sol:0xffe2b8,solI:1.9,morro:1},
+ {nome:"CÂNION VERMELHO",larg:0.85,obst:["pedra"],vento:0,grama:0x8a7a3a,grama2:0x6e6230,seca:0xa8864a,rocha:0xa8603e,rocha2:0x7e4630,areia:0xd2a46e,top:0x3a78c0,hor:0xe3c9a6,sol:0xffd29a,solI:2.1,morro:1.45},
+ {nome:"ENTARDECER",larg:1,obst:["mina"],vento:0,grama:0x5a7034,grama2:0x3e5428,seca:0x8a7a44,rocha:0x7a6a62,rocha2:0x5a4c48,areia:0xc29a70,top:0x3b3f86,hor:0xf2a36a,sol:0xff9a5a,solI:1.7,morro:1.1},
+ {nome:"MATA FECHADA",larg:1,obst:["tronco"],vento:0,grama:0x2f6a2a,grama2:0x1f4e20,seca:0x4f6a2e,rocha:0x5e665e,rocha2:0x474e48,areia:0x8f8462,top:0x56789a,hor:0xb7c8c4,sol:0xf2f0dc,solI:1.5,morro:0.9},
+ {nome:"RIO GELADO",larg:0.95,obst:["gelo"],vento:0,grama:0xe3ebf0,grama2:0xc4d3dd,seca:0xb4c2cc,rocha:0x8a98a4,rocha2:0x66747f,areia:0xeef3f6,top:0x6a8cb4,hor:0xdde9f3,sol:0xeaf2ff,solI:1.5,morro:1.35,
   fogN:120,fogF:540,hemiC:0xdce8ff,hemiG:0xa9b8c8,hemiI:1.15,aguaR:0x2f6d80,aguaF:0x0b3142,tinta:0xf4f8ff,tintaK:0.72,clima:"neve",nuvemC:0xeaf0f8,nuvemO:0.9},
- {nome:"PÂNTANO",grama:0x4b5c2c,grama2:0x33421f,seca:0x6a6a34,rocha:0x5a5a48,rocha2:0x44443a,areia:0x6f6a45,top:0x6a8878,hor:0xb0c0a2,sol:0xf0eab8,solI:1.25,morro:0.45,
+ {nome:"PÂNTANO",larg:1.2,obst:["tronco"],vento:0,grama:0x4b5c2c,grama2:0x33421f,seca:0x6a6a34,rocha:0x5a5a48,rocha2:0x44443a,areia:0x6f6a45,top:0x6a8878,hor:0xb0c0a2,sol:0xf0eab8,solI:1.25,morro:0.45,
   fogN:55,fogF:340,hemiC:0xc4d4b0,hemiG:0x3c4a22,aguaR:0x3f4b24,aguaF:0x182210,tinta:0x8aa060,tintaK:0.28,nuvemC:0xc8d0c0,nuvemO:0.9},
- {nome:"RIO NO DESERTO",grama:0xc9a560,grama2:0xb08d48,seca:0xd8b878,rocha:0xc08a5a,rocha2:0x9a6a44,areia:0xe8d098,top:0x3a86d0,hor:0xf4dfae,sol:0xfff0c8,solI:2.4,morro:0.75,
+ {nome:"RIO NO DESERTO",larg:1.15,obst:["pedra"],vento:3,grama:0xc9a560,grama2:0xb08d48,seca:0xd8b878,rocha:0xc08a5a,rocha2:0x9a6a44,areia:0xe8d098,top:0x3a86d0,hor:0xf4dfae,sol:0xfff0c8,solI:2.4,morro:0.75,
   fogN:230,fogF:780,hemiC:0xfff0d0,hemiG:0xb89860,aguaR:0x2f8a8a,aguaF:0x0a4a52,tinta:0xffe0a0,tintaK:0.3,nuvemC:0xfff4e0,nuvemO:0.35},
- {nome:"TEMPESTADE",grama:0x3a5230,grama2:0x283a22,seca:0x555a3a,rocha:0x555a60,rocha2:0x3c4048,areia:0x6a6650,top:0x262e3c,hor:0x6a7684,sol:0xb8c4d4,solI:0.95,morro:1,
+ {nome:"TEMPESTADE",larg:0.92,obst:["tronco","mina"],vento:9,grama:0x3a5230,grama2:0x283a22,seca:0x555a3a,rocha:0x555a60,rocha2:0x3c4048,areia:0x6a6650,top:0x262e3c,hor:0x6a7684,sol:0xb8c4d4,solI:0.95,morro:1,
   fogN:70,fogF:430,hemiC:0x8090a8,hemiG:0x3a4a3a,hemiI:0.95,expo:1.0,aguaR:0x2a3f48,aguaF:0x0a1820,tinta:0x7a8a9a,tintaK:0.3,clima:"chuva",nuvemC:0x5a6270,nuvemO:0.97},
- {nome:"NOITE",grama:0x24403a,grama2:0x182a28,seca:0x34443a,rocha:0x44506a,rocha2:0x2c3246,areia:0x586070,top:0x070d24,hor:0x1d2e52,sol:0x9fb4ea,solI:0.85,morro:1,
+ {nome:"NOITE",larg:1.05,obst:["mina"],vento:0,grama:0x24403a,grama2:0x182a28,seca:0x34443a,rocha:0x44506a,rocha2:0x2c3246,areia:0x586070,top:0x070d24,hor:0x1d2e52,sol:0x9fb4ea,solI:0.85,morro:1,
   fogN:100,fogF:540,hemiC:0x5a70b0,hemiG:0x182030,hemiI:0.85,expo:1.35,aguaR:0x142e44,aguaF:0x040e1a,tinta:0x6a80c0,tintaK:0.3,estrelas:1,nuvemC:0x2a3458,nuvemO:0.55},
- {nome:"VULCÃO",grama:0x3c2c26,grama2:0x2a1c18,seca:0x5a3a28,rocha:0x2e2a28,rocha2:0x1c1a1a,areia:0x4c3c32,top:0x2a1210,hor:0xc8581e,sol:0xff7c3c,solI:1.6,morro:1.7,
+ {nome:"VULCÃO",larg:0.85,obst:["pedra","mina"],vento:0,grama:0x3c2c26,grama2:0x2a1c18,seca:0x5a3a28,rocha:0x2e2a28,rocha2:0x1c1a1a,areia:0x4c3c32,top:0x2a1210,hor:0xc8581e,sol:0xff7c3c,solI:1.6,morro:1.7,
   fogN:90,fogF:500,hemiC:0xff9a60,hemiG:0x341a10,hemiI:0.95,aguaR:0x6e2c14,aguaF:0x260a06,tinta:0x6a3a28,tintaK:0.5,clima:"brasa",nuvemC:0x4a2a22,nuvemO:0.92},
- {nome:"CIDADE INDUSTRIAL",grama:0x5a5e50,grama2:0x44483f,seca:0x6e6a58,rocha:0x6a6e72,rocha2:0x4a4e52,areia:0x8a8676,top:0x667282,hor:0xb6b8b0,sol:0xe8e0c8,solI:1.3,morro:0.6,
+ {nome:"CIDADE INDUSTRIAL",larg:0.9,obst:["mina","tronco"],vento:2,grama:0x5a5e50,grama2:0x44483f,seca:0x6e6a58,rocha:0x6a6e72,rocha2:0x4a4e52,areia:0x8a8676,top:0x667282,hor:0xb6b8b0,sol:0xe8e0c8,solI:1.3,morro:0.6,
   fogN:90,fogF:470,hemiC:0xc8ccd0,hemiG:0x50503c,aguaR:0x3a4a44,aguaF:0x141c1a,tinta:0x9a9a90,tintaK:0.3,nuvemC:0xb8bcc0,nuvemO:0.95}
 ];
-{const RD={fogN:170,fogF:640,hemiC:0xd6e6ff,hemiG:0x6a7048,hemiI:1,expo:1.05,aguaR:0x1f4f4a,aguaF:0x082430,tinta:0xffffff,tintaK:0,clima:"",estrelas:0,nuvemC:0xffffff,nuvemO:0.85};
+{const RD={larg:1,obst:[],vento:0,fogN:170,fogF:640,hemiC:0xd6e6ff,hemiG:0x6a7048,hemiI:1,expo:1.05,aguaR:0x1f4f4a,aguaF:0x082430,tinta:0xffffff,tintaK:0,clima:"",estrelas:0,nuvemC:0xffffff,nuvemO:0.85};
  for(let i=0;i<REGIOES.length;i++)REGIOES[i]=Object.assign({},RD,REGIOES[i])}
 // ordem das fases (índices em REGIOES): Vale · Cânion · Mata · Gelo · Pântano · Deserto · Entardecer · Tempestade · Noite · Vulcão · Cidade
 const ORDEM_REG=[0,1,3,4,5,6,2,7,8,9,10];
@@ -1007,6 +1012,21 @@ function comecarFase(){
   snap={pontos,vidas};aviso("FASE "+(faseAtual+1)+" · "+(FASES[faseAtual]-1)+" PONTES",2.2);
 }
 let _alT=0;let ultComb=0;
+/* ---------- obstáculos no rio: tronco, bloco de gelo, mina flutuante, pedra ---------- */
+const OBST_R={tronco:5.2,gelo:3.9,mina:2.3,pedra:4.1};
+const OB_M={tronco:new THREE.MeshStandardMaterial({color:0x5b4129,roughness:0.95}),gelo:new THREE.MeshStandardMaterial({color:0xd4efff,roughness:0.15,metalness:0.1,emissive:0x2a5a78,emissiveIntensity:0.35,flatShading:true}),
+  mina:new THREE.MeshStandardMaterial({color:0x2b3136,metalness:0.7,roughness:0.4}),pedra:new THREE.MeshStandardMaterial({color:0x6e665c,roughness:0.95,flatShading:true}),luz:new THREE.MeshBasicMaterial({color:0xff2a1a})};
+function criarObstaculo(tp){const g=new THREE.Group(),Y=new THREE.Vector3(0,1,0);
+  if(tp==="tronco"){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.74,7.6,10),OB_M.tronco);t.rotation.z=Math.PI/2;t.position.y=0.1;g.add(t);
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.26,2.6,6),OB_M.tronco);r.position.set(1.5,0.9,0);r.rotation.z=-0.7;g.add(r);g.rotation.y=Math.random()*Math.PI}
+  else if(tp==="gelo"){const a=new THREE.Mesh(new THREE.IcosahedronGeometry(2.3,0),OB_M.gelo);a.scale.set(1.15,0.7,1);a.position.y=0.5;g.add(a);
+    const b=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2,0),OB_M.gelo);b.position.set(2.1,0.15,0.9);g.add(b);g.rotation.y=Math.random()*6.28}
+  else if(tp==="mina"){const m=new THREE.Mesh(new THREE.SphereGeometry(1.15,14,10),OB_M.mina);m.position.y=0.9;g.add(m);
+    for(let i=0;i<14;i++){const yy=1-2*(i+0.5)/14,rr=Math.sqrt(1-yy*yy),a=i*2.39996,d=new THREE.Vector3(Math.cos(a)*rr,yy,Math.sin(a)*rr);
+      const c=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.75,6),OB_M.mina);c.quaternion.setFromUnitVectors(Y,d);c.position.set(0,0.9,0).addScaledVector(d,1.4);g.add(c)}
+    const l=new THREE.Mesh(new THREE.SphereGeometry(0.28,8,6),OB_M.luz);l.position.y=2.35;g.add(l);g.userData.luz=l}
+  else{const a=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),OB_M.pedra);a.scale.set(1.15,0.75,1);a.position.y=0.5;a.rotation.y=Math.random()*6.28;g.add(a)}
+  g.scale.setScalar(1.35);return g}
 function spawnEm(z){
   const sc=difDe(z),r=Math.random();const forcar=(ultComb-z)>340;   // posto de combustível garantido a cada ~340 m
   const pComb=0.42-Math.min(0.26,sc*0.03);
@@ -1017,7 +1037,9 @@ function spawnEm(z){
   const ladoCanal=(tipo)=>{const dif=I?I.dificil:1;if(tipo==="comb")return Math.random()<0.72?-dif:dif;return Math.random()<0.8?dif:-dif};
   const mexe=p=>Math.random()<Math.min(0.92,p-0.12+sc*0.09);
   let e=null;
-  if(forcar||r<pComb){ultComb=z;e={t:"comb",obj:criarTanque(),r:3.2}}
+  const OB=REGIOES[regiaoDe(z)].obst,pOb=OB.length?Math.min(0.24,0.07+sc*0.014):0;
+  if(!forcar&&pOb&&Math.random()<pOb){const tp=OB[(Math.random()*OB.length)|0];e={t:"obst",tp,obj:criarObstaculo(tp),r:OBST_R[tp],duro:tp!=="mina"}}
+  else if(forcar||r<pComb){ultComb=z;e={t:"comb",obj:criarTanque(),r:3.2}}
   else if(r<pComb+pCanhao){const lado=Math.random()<0.5?-1:1;e={t:"canhao",obj:criarCanhao(),r:4.2,lado,cd:1.5+Math.random()*1.5}}
   else if(r<pComb+pCanhao+pJato){const lado=Math.random()<0.5?-1:1;e={t:"jato",obj:criarJatoInimigo(),r:3,vx:-lado*(26+sc*3),lado}}
   else if(r<pComb+pCanhao+pJato+(1-pComb-pCanhao-pJato)*0.5){e={t:"barco",obj:criarBarco(),r:2.6,vx:(Math.random()<0.5?-1:1)*(3+sc*1.0)*(mexe(0.35)?1:0)}}
@@ -1029,7 +1051,7 @@ function spawnEm(z){
   if(e.t!=="canhao")e.y=e.t==="heli"?ALT:e.t==="jato"?ALT+0.5:0;
   if(e.t==="jato"){e.obj.rotation.y=e.vx>0?-Math.PI/2:Math.PI/2}
   if(e.t==="barco")e.obj.rotation.y=e.vx?(e.vx>0?-Math.PI/2:Math.PI/2):(Math.random()-0.5)*0.8;
-  if(e.t!=="comb")marcar(e.obj,e.t==="heli"?4.2:e.t==="canhao"?5:e.t==="jato"?3:5.5);
+  if(e.t!=="comb")marcar(e.obj,e.t==="obst"?4:e.t==="heli"?4.2:e.t==="canhao"?5:e.t==="jato"?3:5.5);
   e.obj.position.set(e.x,e.y,e.z);scene.add(e.obj);ents.push(e);
 }
 function pontuar(v,pos){pontos+=v;const el=$("pontos");el.textContent=pontos;el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse")}
@@ -1107,6 +1129,7 @@ function desenharMapa(){
     else if(e.t==="barco"){mctx.fillStyle="#1d1d1d";mctx.beginPath();mctx.moveTo(x-5,y-1.5);mctx.lineTo(x+5,y-1.5);mctx.lineTo(x+3.5,y+2);mctx.lineTo(x-3.5,y+2);mctx.fill();mctx.fillStyle="#ddd";mctx.fillRect(x-1.5,y-3,3,2)}
     else if(e.t==="heli"){mctx.fillStyle="#3a4a2a";mctx.fillRect(x-2.5,y-2,5,4);mctx.fillRect(x+2,y-0.5,4,1);mctx.fillStyle="#111";mctx.fillRect(x-5,y-2.6,10,0.9)}
     else if(e.t==="canhao"){mctx.fillStyle="#6b6b5a";mctx.fillRect(x-3,y-3,6,6);mctx.fillStyle="#ff5a3a";mctx.fillRect(x-1,y-1,2,2)}
+    else if(e.t==="obst"){mctx.fillStyle=e.tp==="mina"?"#ff4a3a":e.tp==="gelo"?"#bfe8ff":"#8a7a62";mctx.fillRect(x-2.5,y-2.5,5,5)}
     else if(e.t==="jato"){mctx.fillStyle="#c23a3a";mctx.beginPath();mctx.moveTo(x+(e.vx>0?5:-5),y);mctx.lineTo(x-(e.vx>0?4:-4),y-3);mctx.lineTo(x-(e.vx>0?4:-4),y+3);mctx.fill()}}
   mctx.fillStyle="#ff8a2a";for(const p of projs){const y=yDe(p.obj.position.z);if(y>=0&&y<=MH){mctx.beginPath();mctx.arc(sx(p.obj.position.x),y,1.8,0,6.29);mctx.fill()}}
   mctx.fillStyle="#fff59a";for(const b of balas){const y=yDe(b.obj.position.z);if(y>=0&&y<=MH)mctx.fillRect(sx(b.obj.position.x)-0.5,y-1.5,1,3)}
@@ -1719,7 +1742,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 addEventListener("resize",resize);resize();
 
 const camPos=new THREE.Vector3(),camAlvo=new THREE.Vector3(),olhar=new THREE.Vector3();
-let ultimo=performance.now(),tempo=0,rolagem=0,camIni=false,vxS=0,yawS=0,yawIni=false;
+let vtAt=0,ultVento=-9;let ultimo=performance.now(),tempo=0,rolagem=0,camIni=false,vxS=0,yawS=0,yawIni=false;
 for(let k=0;k<=FASES.length;k++)baseDaFase(k);
 resetMundo();
 camera.position.set(cx(0),16,28);
@@ -1788,7 +1811,10 @@ function passo(dt){
   const lim=Math.max(2,hw(pz)-2.6);
   alvoX=clamp(alvoX,-lim,lim);
   const ofsAntes=ofs;
-  ofs+=clamp((alvoX-ofs)*(1-Math.exp(-7*dt)),-34*dt,34*dt);ofs=clamp(ofs,-lim,lim);
+  ofs+=clamp((alvoX-ofs)*(1-Math.exp(-7*dt)),-34*dt,34*dt);
+  {const Wv=ativo?REGIOES[regiaoDe(pz)].vento:0;const vt=Wv*Math.sin(tempo*0.5)*(0.65+0.35*Math.sin(tempo*0.13+1));vtAt+=(vt-vtAt)*(1-Math.exp(-2*dt));ofs+=vtAt*dt;
+   if(Math.abs(vtAt)>Wv*0.55&&Wv>=6&&msgT<=0&&tempo-ultVento>5){ultVento=tempo;aviso("RAJADA DE VENTO "+(vtAt>0?"▶":"◀"),1.1)}}
+  ofs=clamp(ofs,-lim,lim);
   px=cx(pz)+ofs;
   const vx=(ofs-ofsAntes)/Math.max(dt,1e-4);
   rumo=Math.atan2(cx(pz-6)-cx(pz),6); // direção do rio
@@ -1834,6 +1860,7 @@ function passo(dt){
     if(e.t==="barco"&&e.vx&&perto){e.x+=e.vx*dt;const [A,B]=limCanal(e.x,e.z,3.5);if(e.x<A||e.x>B){e.vx*=-1;e.x=clamp(e.x,A,B);e.obj.rotation.y=e.vx>0?-Math.PI/2:Math.PI/2}
       e.obj.position.y=Math.sin(tempo*2+e.z)*0.12;e.obj.rotation.z=Math.sin(tempo*1.6+e.z)*0.04}
     if(e.t==="barco"){e.obj.userData.radar.rotation.y+=dt*3;e.obj.userData.esteira.visible=!!e.vx;if(!e.vx){e.obj.position.y=Math.sin(tempo*1.5+e.z)*0.1;e.obj.rotation.x=Math.sin(tempo*1.2+e.z)*0.03}}
+    if(e.t==="obst"&&perto){e.obj.position.y=Math.sin(tempo*1.7+e.z)*0.14+(e.tp==="mina"?0.2:0);e.obj.rotation.z=Math.sin(tempo*1.2+e.z)*0.05;if(e.obj.userData.luz)e.obj.userData.luz.visible=Math.floor(tempo*2.5+e.z)%2===0}
     if(e.t==="heli"){_hd=Math.min(_hd,Math.hypot(e.z-pz,e.x-px));e.obj.userData.rotor.rotation.y+=dt*28;e.obj.userData.rotT.rotation.x+=dt*40;e.obj.userData.luz.visible=Math.floor(tempo*2+e.z)%2===0;
       if(e.vx&&perto){e.x+=e.vx*dt;const [A,B]=limCanal(e.x,e.z,3);if(e.x<A||e.x>B){e.vx*=-1;e.x=clamp(e.x,A,B)}}
       e.obj.rotation.y=e.vx?(e.vx>0?-Math.PI/2:Math.PI/2):0;e.obj.rotation.z=e.vx?Math.sign(e.vx)*-0.15:0;e.obj.position.y=ALT+Math.sin(tempo*2.4+e.z)*0.3}
@@ -1871,8 +1898,9 @@ function passo(dt){
     if(distMargem(bx,bz)>0.5&&b.vida>0){b.vida=0;emitir(fumaca,b.obj.position,3,4,0.5,1.5,0x7a6a55,0x3a3a3a,2)}
     for(const e of ents){if(!e.vivo||b.vida<=0||e.t==="comb")continue;
       const dz=Math.abs(e.z-bz),hit=e.t==="ponte"?dz<4:(dz<4&&Math.abs(e.x-bx)<e.r+1.2);
+      if(hit&&e.duro){b.vida=0;emitir(fumaca,b.obj.position,3,4,0.5,1.5,0xffffff,0x9a9a9a,2);som.tocar("dano",0.18,1.6);break}
       if(hit){b.vida=0;e.vivo=false;
-        const val={ponte:500,comb:80,barco:30,heli:60,jato:100,canhao:150}[e.t];pontuar(val);
+        const val={ponte:500,comb:80,barco:30,heli:60,jato:100,canhao:150,obst:25}[e.t];pontuar(val);
         const p=new THREE.Vector3(e.x,e.t==="ponte"?7:e.y+1.5,e.z);
         if(e.t==="ponte"){for(let k=-2;k<=2;k++)explosao(p.clone().add(new THREE.Vector3(k*hw(e.z)*0.45,0,0)),true);
           secao=secDe(e.z-5);const kf=faseDe(e.z+5);const resta=FASE_INI[kf+1]-1-secao;if(resta<=0){setTimeout(()=>{if(estado==="jogando")iniciarPouso()},700);aviso("ÚLTIMA PONTE! 🎉",1.5)}else aviso("PONTE DERRUBADA! FALTAM "+resta,2.2);if(navigator.vibrate)navigator.vibrate(60)}
