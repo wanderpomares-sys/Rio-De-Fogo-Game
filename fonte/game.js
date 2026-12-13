@@ -257,25 +257,8 @@ const VDEF={
  capim:{h:3.4,asp:0.482,n:160,w:[1,1,0.8,0.5,0.3,1,0.7,0.8,0.7,0.2,0.6]},
  junco:{h:4.2,asp:0.386,n:220,w:[1,1,1,1,0.5,1,0.3,1,1,0.2,0.6]},
  pedrao:{h:6.5,asp:0.657,n:40,w:[0.5,1,0.6,0.5,1,0.3,1,0.6,0.7,1,0.5]},
- pedrinhas:{h:2.2,asp:1.103,n:80,w:[1,1,1,1,1,0.6,1,1,1,1,1]},
- cipreste:{h:24,asp:0.148,n:14,w:[0.5, 0.4, 0.6, 0.2, 0, 0.1, 0.3, 0.4, 0.4, 0, 0.5]},
- bordo:{h:18,asp:0.584,n:14,w:[0.3, 0.8, 0.7, 0.1, 0, 0.1, 0, 0.3, 0.1, 0.3, 0.4]},
- baoba:{h:14,asp:0.53,n:14,w:[0, 0.5, 0.2, 0, 0, 0, 0.9, 0, 0, 0, 0]},
- abeto_azul:{h:20,asp:0.291,n:14,w:[0.2, 0, 0, 0.3, 0.6, 0, 0, 0.4, 0.5, 0, 0.2]},
- salgueiro:{h:16,asp:0.562,n:14,w:[0.4, 0, 0.2, 0.6, 0, 1, 0, 0.4, 0.2, 0, 0]},
- cacto:{h:9,asp:0.451,n:14,w:[0, 0.6, 0, 0, 0, 0, 1, 0, 0, 0.5, 0]},
- cerejeira:{h:14,asp:0.673,n:14,w:[0.5, 0, 0.7, 0.1, 0.1, 0, 0, 0, 0.3, 0, 0.4]},
- mangueira:{h:15,asp:0.736,n:14,w:[0.6, 0.3, 0.4, 0.8, 0, 0.5, 0.2, 0.3, 0.3, 0, 0.3]},
- pinus:{h:18,asp:0.627,n:14,w:[0.6, 0.3, 0.5, 0.5, 0.2, 0.1, 0, 0.5, 0.3, 0.1, 0.3]},
- betula:{h:20,asp:0.438,n:14,w:[0.5, 0, 0.3, 0.4, 0.5, 0.4, 0, 0.4, 0.3, 0, 0.4]},
- ipe:{h:15,asp:0.77,n:14,w:[0.7, 0.4, 0.6, 0.3, 0, 0.1, 0.1, 0, 0.2, 0, 0.3]},
- palmeira:{h:18,asp:0.503,n:14,w:[0.2, 0.3, 0.2, 0.5, 0, 0.5, 0.9, 0, 0.1, 0, 0.1]},
- abeto_neve:{h:24,asp:0.498,n:14,w:[0, 0, 0, 0, 1, 0, 0, 0.2, 0.2, 0, 0]},
- carvalho:{h:17,asp:0.755,n:14,w:[0.7, 0.3, 0.5, 0.6, 0.1, 0.3, 0, 0.5, 0.4, 0, 0.5]},
- pinheiro_escuro:{h:26,asp:0.466,n:14,w:[0.4, 0.1, 0.2, 0.7, 0.6, 0.2, 0, 0.7, 0.6, 0.2, 0.3]}
+ pedrinhas:{h:2.2,asp:1.103,n:80,w:[1,1,1,1,1,0.6,1,1,1,1,1]}
 };
-// árvores antigas ficam mais ralas para dar lugar às novas espécies
-['pinheiro','pinheiro2','redonda','mata','cerrado'].forEach(k=>{VDEF[k].w=VDEF[k].w.map(v=>v*0.65)});
 if(LEVE)for(const k in VDEF)VDEF[k].n=Math.max(8,Math.round(VDEF[k].n*0.6));   // celular: menos instâncias de vegetação por bloco
 function geoCruz(h,asp){const w=h*asp,P=[],U=[],N=[],I=[];let v=0;
   for(let p=0;p<3;p++){const a=p*Math.PI/3,c=Math.cos(a)*w/2,s=Math.sin(a)*w/2;
@@ -283,7 +266,7 @@ function geoCruz(h,asp){const w=h*asp,P=[],U=[],N=[],I=[];let v=0;
       if(r==0)I.push(v,v+1,v+2,v,v+2,v+3);else I.push(v,v+2,v+1,v,v+3,v+2);v+=4}}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(U,2));g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3));g.setIndex(I);return g}
 const VEGM={};const uVT={value:0};
-const SOMB_TIPOS=['pinheiro','pinheiro2','redonda','mata','cerrado','pedrao','arbusto','cipreste','bordo','baoba','abeto_azul','salgueiro','cacto','cerejeira','mangueira','pinus','betula','ipe','palmeira','abeto_neve','carvalho','pinheiro_escuro'];let _so=0;const SOMB_OFF={};SOMB_TIPOS.forEach(k=>{SOMB_OFF[k]=_so;_so+=VDEF[k].n*4});
+const SOMB_TIPOS=['pinheiro','pinheiro2','redonda','mata','cerrado','pedrao','arbusto'];let _so=0;const SOMB_OFF={};SOMB_TIPOS.forEach(k=>{SOMB_OFF[k]=_so;_so+=VDEF[k].n*4});
 const texSombra=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(0,0,0,0.75)');r.addColorStop(0.6,'rgba(0,0,0,0.35)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const geoSombra=new THREE.PlaneGeometry(1,1);geoSombra.rotateX(-Math.PI/2);
 const sombrasVeg=new THREE.InstancedMesh(geoSombra,new THREE.MeshBasicMaterial({map:texSombra,transparent:true,depthWrite:false,opacity:0.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),_so);sombrasVeg.frustumCulled=false;sombrasVeg.renderOrder=1;for(let i=0;i<_so;i++)sombrasVeg.setMatrixAt(i,ZERO0);scene.add(sombrasVeg);
