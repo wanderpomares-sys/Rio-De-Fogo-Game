@@ -83,11 +83,15 @@ function baseDados(k){if(_BD[k])return _BD[k];
   const Lr=clamp(Math.sqrt(6*Math.abs(bx-cx(zb+960))*46/0.10),440,620);   // comprimento da curva de aproximação: quanto maior o desvio lateral, mais longa (a curva nunca exige mais que ~5,7°/s)
   return(_BD[k]={bz,zb,bx,lado,hb,Lr})}
 let _wBase=0;
+function xDec(B,z){const zC0=B.zb-190,zF=B.zb-1090,u=clamp((zC0-z)/(zC0-zF),0,1);return lerp(B.bx,cx(z),u*u*(3-2*u))}   // eixo da saída de decolagem: da pista até o rio
 function xAprox(B,z){const u=clamp((z-(B.zb+960-B.Lr))/B.Lr,0,1);return lerp(B.bx,cx(z),u*u*(3-2*u))}   // eixo do corredor de aproximação: do rio até o eixo da pista
 function planalto(x,z,h0){let h=planaltoBase(x,z,h0);
   for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const dz=z-zb;if(dz<150||dz>1060)continue;
     const B=baseDados(k),dl=Math.abs(x-xAprox(B,z));if(dl>95)continue;let w=suave(95,40,dl);   // corredor: o terreno não passa de uma rampa de 1,7° acima da pista (bem abaixo da rampa de planeio de 3,5°)
     const cap=Math.min(B.hb+0.03*(dz-150),4+0.04*(1060-dz));if(h>cap)h=lerp(h,cap,w)}
+  for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const dz=zb-z;if(dz<120||dz>1100)continue;   // corredor de decolagem: o terreno fica abaixo de uma rampa de ~7° a partir do fim da pista (morro não fecha a saída)
+    const B=baseDados(k),dl=Math.abs(x-xDec(B,z));if(dl>110)continue;const w=suave(110,50,dl)*suave(1100,900,dz);
+    const cap=B.hb+0.12*(dz-120);if(h>cap)h=lerp(h,cap,w)}
   return h}
 function planaltoBase(x,z,h){_wBase=0;
   for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const jus=true;if(Math.abs(z-zb)>BZ+RAMPAJ)continue;   // nas duas cabeceiras (aproximação e decolagem) a encosta sobe devagar: rampa de 220 m
@@ -1575,7 +1579,7 @@ function passoPouso(dt){
   const d=new THREE.Vector3(Math.sin(c.psi)*Math.cos(c.theta),Math.sin(c.theta),Math.cos(c.psi)*Math.cos(c.theta));
   jato.lookAt(jato.position.clone().sub(d));jato.rotateZ(c.fase==="voo"?c.roll:0);
   pz=c.z;px=c.x;trem.visible=c.z<c.zA+380||c.fase==="roda";
-  if(c.fase==="voo"&&c.z>c.zb+215&&colideTerreno()<0.5)cenaExplode(c,()=>{cena=null;px=c.ini.x;pz=c.ini.z;vel=c.ini.v;jato.position.set(c.ini.x,c.ini.y,c.ini.z);iniciarPouso()});
+  if(c.fase==="voo"&&c.z>c.zb+215&&colideTerreno()<0.5)cenaExplode(c,()=>{if(c.retry){const f=c.fim;cena=null;f&&f();return}cena=null;px=c.ini.x;pz=c.ini.z;vel=c.ini.v;jato.position.set(c.ini.x,c.ini.y,c.ini.z);iniciarPouso();if(cena)cena.retry=true});   // pouso: tenta de novo uma vez; se bater de novo, conclui a fase (nunca fica em laço)
   jato.userData.chama.scale.set(1,0.5+c.v*0.02,1);
   const atras=new THREE.Vector3(-Math.sin(c.psi),0,-Math.cos(c.psi));
   const alvoCam=new THREE.Vector3(c.x,c.y,c.z).addScaledVector(atras,17).add(new THREE.Vector3(0,6.5,0));
@@ -1604,7 +1608,7 @@ function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em sem
   const cum=[0];for(let i=1;i<G.length;i++)cum.push(cum[i-1]+Math.hypot(G[i].x-G[i-1].x,G[i].z-G[i-1].z));
   // caminho lateral nominal depois da decolagem: junta o eixo da pista ao eixo do rio com curva suave
   const zFim=zb-520,zC0=zb-190;
-  const xNom=z=>{const u=clamp((zC0-z)/(zC0-zFim),0,1);return lerp(bx,cx(z),u*u*(3-2*u))};
+  const xNom=z=>xDec(B,z);   // mesma curva do corredor sem morro (planalto)
   const clr=(x,z)=>altura(x,z)+22;
   let Hc=hb+28;for(let z=zb-60;z>=zFim-100;z-=8)for(let d=-35;d<=35;d+=10)Hc=Math.max(Hc,clr(xNom(z)+d,z));
   // ângulo de subida constante: a menor rampa (a partir do ponto de decolagem) que passa 16 m acima de todo o terreno do trajeto, +15% de margem, no máximo 22°
@@ -1667,7 +1671,7 @@ function passoDecolagem(dt){
   jato.lookAt(jato.position.clone().sub(d));jato.rotateZ(c.fase==="ar"?c.roll:0);
   pz=c.z;px=c.x;
   if(!c.armado&&c.fase==="ar"&&c.y-altura(c.x,c.z)>6)c.armado=true;
-  if(c.armado&&colideTerreno()<0.5)cenaExplode(c,()=>{cena=null;iniciarDecolagem(c.kk)});
+  if(c.armado&&colideTerreno()<0.5)cenaExplode(c,()=>{const f=c.fim;cena=null;f&&f()});   // decolagem automática não repete: segue para o início da fase
   trem.visible=c.y<baseDaFase(faseAtual).hb+7;
   jato.userData.chama.scale.set(1,0.5+c.v*0.02,1);
   const atras=new THREE.Vector3(-Math.sin(c.psi),0,-Math.cos(c.psi));
