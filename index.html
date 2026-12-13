@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261213.1840";
+<script>/*VERSAO*/window.BUILD_ID="261213.1902";
 (function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
 function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
 function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
@@ -251,8 +251,10 @@ function hw(z){
   const dPonte=Math.abs(((-z)%PONTE_CADA+PONTE_CADA)%PONTE_CADA-PONTE_CADA/2); // distância à ponte
   const perto=PONTE_CADA/2-dPonte; // 0 na ponte
   if(perto<60) w=lerp(22*Math.max(0.85,estreita(z)),w,perto/60);
-  return w+ilha(z)*0.85;
+  const ih=ilha(z);
+  return ih>0?Math.max(w+ih*0.85,ih+CANAL_MIN):w;   // com ilha, cada canal lateral tem no mínimo CANAL_MIN m: sobra passagem mesmo com pedra, tronco ou navio de um lado
 }
+const CANAL_MIN=26;
 function frac(x){return x-Math.floor(x)}
 function hash(n,k){return frac(Math.sin(n*127.1+k*311.7)*43758.5453)}
 const _ilhaCache={};
@@ -562,7 +564,7 @@ function texProc(tipo){const c=document.createElement('canvas');c.width=c.height
 const texFol=texProc('folha'),texRoc=texProc('rocha');
 Object.keys(VDEF).forEach(k=>{const d=VDEF[k];const t=new THREE.Texture();t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
   const src=VEG3D[k]?null:(window.VEG||{})[k];if(src){const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true};im.src=src}
-  const e3=!!VEG3D[k];const rocha=(k==='pedrao'||k==='pedrinhas');const capim=(k==='capim'||k==='junco');const mat=e3?(capim?new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({map:rocha?texRoc:texFol,vertexColors:true,flatShading:rocha})):new THREE.MeshLambertMaterial({map:t,alphaTest:0.45,color:0xffffff});
+  const e3=!!VEG3D[k];const rocha=(k==='pedrao'||k==='pedrinhas');const capim=(k==='capim'||k==='junco');const mat=e3?(capim?new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({map:rocha?texRoc:texFol,vertexColors:true,flatShading:rocha})):new THREE.MeshLambertMaterial({map:t,alphaTest:0.3,alphaToCoverage:true,color:0xffffff});
   if(d.h>3){const amp=d.h*(k==="pedrao"||k==="pedrinhas"?0:0.022);mat.onBeforeCompile=sh=>{sh.uniforms.uVT=uVT;sh.uniforms.uAmp={value:amp};sh.uniforms.uH={value:d.h};
     sh.vertexShader="uniform float uVT;uniform float uAmp;uniform float uH;\n"+sh.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
     {float f=transformed.y/uH;f*=f;float ph=uVT*1.7+instanceMatrix[3].x*0.21+instanceMatrix[3].z*0.17;
@@ -1209,6 +1211,49 @@ const som={ac:null,motor:null,
 };
 
 /* ================= ESTADO DO JOGO ================= */
+/* ---------- menos chamadas de desenho (celular travava com muito inimigo na tela) ----------
+   Cada modelo (jato 71 peças, helicóptero 34, ponte 205...) era uma malha por peça = uma chamada de desenho por peça.
+   Aqui as peças estáticas de cada modelo são fundidas em uma malha por material equivalente. As peças animadas
+   (tudo que está em userData: rotor, radar, chama, luz...) e o que está dentro delas ficam soltas e continuam funcionando. */
+function fundirModelo(g,extra){
+  if(!g||!g.isObject3D)return g;
+  const keep=new Set();
+  const marca=v=>{if(!v)return;if(v.isObject3D)v.traverse(o=>keep.add(o));else if(Array.isArray(v))v.forEach(marca)};
+  g.traverse(n=>{for(const k in n.userData)marca(n.userData[k])});   // peças animadas de qualquer nível (rotor, radar, chama, luz...)
+  if(extra)marca(extra);
+  g.updateMatrix();
+  const rel=o=>{const m=new THREE.Matrix4();for(let n=o;n&&n!==g;n=n.parent){n.updateMatrix();m.premultiply(n.matrix);if(n!==o&&!n.visible)return null}return m};
+  const kmat=m=>[m.type,m.color?m.color.getHex():0,m.emissive?m.emissive.getHex():0,m.emissiveIntensity,m.metalness,m.roughness,m.opacity,m.transparent,m.side,m.map?m.map.uuid:0,m.flatShading,m.vertexColors,m.depthWrite,m.depthTest,m.blending,m.alphaTest,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits].join("|");
+  const grupos=new Map();
+  g.traverse(o=>{
+    if(o===g||!o.isMesh||keep.has(o)||!o.visible||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||o.renderOrder!==0)return;
+    const m=o.material;if(!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial||m.isMeshPhongMaterial))return;
+    const R=rel(o);if(!R)return;
+    const k=kmat(m)+"|"+(o.castShadow?1:0)+(o.receiveShadow?1:0);
+    let G=grupos.get(k);if(!G){G={mat:m,itens:[],todas:[]};grupos.set(k,G)}
+    G.itens.push([o,R]);G.todas.push(m)});
+  const mapa=new Map();
+  for(const G of grupos.values()){
+    if(G.itens.length<2)continue;
+    const geos=G.itens.map(([o,R])=>{const ge=o.geometry;const ng=ge.index?ge.toNonIndexed():ge.clone();if(!ng.attributes.normal)ng.computeVertexNormals();ng.applyMatrix4(R);return ng});
+    const nomes=["position","normal","uv","color"].filter(n=>geos.some(ge=>ge.attributes[n]));
+    const nTot=geos.reduce((a,ge)=>a+ge.attributes.position.count,0);
+    const mg=new THREE.BufferGeometry();
+    for(const n of nomes){
+      const sz=geos.find(ge=>ge.attributes[n]).attributes[n].itemSize,arr=new Float32Array(nTot*sz);let off=0;
+      for(const ge of geos){const a=ge.attributes[n],c=ge.attributes.position.count;
+        if(a){for(let i=0;i<c*sz;i++)arr[off+i]=a.array[i]}else if(n==="color")arr.fill(1,off,off+c*sz);
+        off+=c*sz}
+      mg.setAttribute(n,new THREE.BufferAttribute(arr,sz))}
+    const mesh=new THREE.Mesh(mg,G.mat);const f0=G.itens[0][0];mesh.castShadow=f0.castShadow;mesh.receiveShadow=f0.receiveShadow;
+    g.add(mesh);
+    G.itens.forEach(([o])=>{if(o.parent)o.parent.remove(o)});
+    G.todas.forEach(m=>mapa.set(m,G.mat))}
+  if(g.userData.mats)g.userData.mats=[...new Set(g.userData.mats.map(m=>mapa.get(m)||m))];   // o brilho de dano continua valendo para todos os materiais
+  return g}
+{const fd=f=>function(){return fundirModelo(f.apply(this,arguments))};
+  criarJato=fd(criarJato);criarHeli=fd(criarHeli);criarBarco=fd(criarBarco);criarCanhao=fd(criarCanhao);criarTanque=fd(criarTanque);
+  criarPonte=fd(criarPonte);criarLancha=fd(criarLancha);criarDrone=fd(criarDrone);criarNavio=fd(criarNavio);criarObstaculo=fd(criarObstaculo)}
 const jato=criarJato();scene.add(jato);
 const escudo=new THREE.Mesh(new THREE.SphereGeometry(5.2,24,16),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{a:{value:1}},
   vertexShader:"varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}",
@@ -1497,6 +1542,10 @@ function matsTema(){if(MT.ok)return MT;const S=(c,r,m)=>new THREE.MeshStandardMa
     carros:[0xc0392b,0x2c6fbb,0xe8e8e8,0x222222,0xd4a017,0x6b7b8c].map(c=>S(c,0.5,0.4)),tela:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7})});return MT}
 const _arvGeo={};
 function arvoresBase(g,tipo,pts){const X=matsTema();if(!pts.length)return;
+  {const F={pinho:["pinheiro2",11],cipreste:["pinheiro",13],redonda:["redonda",9],seca:["cerrado",7],palmeira:["mata",10]}[tipo];   // fotos das árvores (as mesmas das margens), não cones de código
+   if(F&&VEGM[F[0]]){const V=VEGM[F[0]],esc=F[1]/VDEF[F[0]].h,im=new THREE.InstancedMesh(V.geometry,V.material,pts.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),sc=new THREE.Vector3(),c=new THREE.Color();
+     pts.forEach((a,i)=>{e.set(0,a[2]||0,0);q.setFromEuler(e);const k=(a[3]||1)*esc;p.set(a[0],0,a[1]);sc.set(k,k,k);m.compose(p,q,sc);im.setMatrixAt(i,m);const br=0.9+0.15*((a[2]||0)%1);im.setColorAt(i,c.setRGB(br,br,br))});
+     im.frustumCulled=false;g.add(im);return}}
   const parte=(geo,mat)=>({geo,mat});let P;
   if(!_arvGeo[tipo]){const gm=(geo,y)=>{geo.translate(0,y,0);return geo};
     if(tipo==="pinho")P=[parte(gm(new THREE.CylinderGeometry(0.25,0.33,1.8,6),0.9),X.marrom),parte(gm(new THREE.ConeGeometry(2.3,4.6,8),3.9),X.verdeEsc),parte(gm(new THREE.ConeGeometry(1.7,3.8,8),6.1),X.verdeEsc)];
@@ -1720,6 +1769,7 @@ function construirBase(B){
   // biruta
   {add(new THREE.CylinderGeometry(0.1,0.1,6),M.aco,-13,3,118);const bir=add(new THREE.ConeGeometry(0.7,3,10,1,true),new THREE.MeshStandardMaterial({color:0xff7a1a,side:THREE.DoubleSide}),-11.5,6,118,{rz:Math.PI/2})}
   sombra.forEach(m=>m.castShadow=true);
+  fundirModelo(g,radaresBase);   // base: ~900 peças viram poucas dezenas de malhas; os radares que giram ficam soltos
   B.hx=B.bx+L*26;B.hz=B.zb-45;
   scene.add(g);B.obj=g;
 }
@@ -2278,7 +2328,7 @@ addEventListener("keydown",e=>{if(e.code==="KeyP"||e.code==="Escape")pausar(!pau
 function ajustarQualidade(dt){ // mantém a fluidez em celulares fracos: baixa a resolução se o fps cair
   fpsAcc+=dt;fpsN++;fpsT+=dt;
   if(fpsT>=2){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;fpsT=0;
-    if(fps<42&&qual>0.7){qual=Math.max(0.7,qual-0.25);renderer.setPixelRatio(qual);resize()}
+    if(fps<42&&qual>Math.min(1,qualMax)){qual=Math.max(Math.min(1,qualMax),qual-0.25);renderer.setPixelRatio(qual);resize()}
     else if(fps>57&&qual<qualMax){qual=Math.min(qualMax,qual+0.125);renderer.setPixelRatio(qual);resize()}}
 }
 function quadro(t){
