@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261213.1415";
+<script>/*VERSAO*/window.BUILD_ID="261213.1452";
 (function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
 function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
 function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
@@ -1789,7 +1789,7 @@ function faseConcluida(k){
 }
 
 /* ================= CABINE ================= */
-let cabine=false;
+let cabine=false,_cabAuto=false;const _ol=new THREE.Vector3();
 const cabEl=$("cabine"),camBtn=$("camBtn"),slotMapa=$("slotMapa"),casaMapa=$("mapa").parentNode;
 function trocarCamera(){cabine=!cabine;document.body.classList.toggle("modoCabine",cabine);camBtn.textContent=cabine?"🎥 VER DE FORA":"🛩️ CABINE";
   if(cabine)slotMapa.appendChild($("mapa"));else casaMapa.appendChild($("mapa"));
@@ -1843,7 +1843,9 @@ let _pn={kmh:null,alt:null,rum:null,rol:0,txt:{}};
 function _txt(id,v){if(_pn.txt[id]!==v){_pn.txt[id]=v;$(id).textContent=v}}
 function atualizarPainel(){
   // valores suavizados e arredondados: nada de números tremendo nem faixas balançando
-  const kmhA=vel*9,altA=ALT*30,rolA=rolagem*57.3*0.85;
+  const ca=(estado==="cena"&&cena&&cena.v!==undefined)?cena:null;   // nas cenas automáticas o painel lê o estado do avião
+  const rolEf=ca?ca.roll:Math.sign(rolagem)*Math.max(0,Math.abs(rolagem)-0.05);   // folga: pequenas inclinações das curvas do rio não inclinam o HUD
+  const kmhA=(ca?ca.v:vel)*9,altA=ca?Math.max(0,(jato.position.y-(ca.YG||0))*30):ALT*30,rolA=rolEf*57.3*0.85;
   if(_pn.kmh===null){_pn.kmh=kmhA;_pn.alt=altA;_pn.rum=null}
   _pn.kmh=lerp(_pn.kmh,kmhA,0.1);_pn.alt=lerp(_pn.alt,altA,0.1);_pn.rol=lerp(_pn.rol,rolA,0.25);
   const kmh=Math.round(_pn.kmh),altm=Math.round(_pn.alt),rolG=Math.round(_pn.rol*2)/2;
@@ -1851,7 +1853,7 @@ function atualizarPainel(){
   _txt("tVel",String(kmh));_txt("tAlt",String(altm));_txt("tComb",Math.round(comb)+"%");
   $("adiG").setAttribute("transform",`rotate(${rolG.toFixed(1)} 50 50)`);
   $("horizonte").setAttribute("transform",`rotate(${rolG.toFixed(1)} 200 300)`);
-  const rumA=-Math.atan2(cx(pz-6)-cx(pz),6)*57.3;
+  const rumA=ca&&ca.psi!==undefined?(ca.psi-Math.PI)*57.3:-Math.atan2(cx(pz-6)-cx(pz),6)*57.3;
   if(_pn.rum===null)_pn.rum=rumA;else{let d=rumA-_pn.rum;d=((d+540)%360)-180;_pn.rum+=d*0.08}
   const rumoGraus=((Math.round(_pn.rum)%360)+360)%360;
   _txt("rumoTxt",String(rumoGraus).padStart(3,"0")+"°");
@@ -2044,12 +2046,13 @@ function passo(dt){
    {const kf=estado==="menu"?0:faseAtual;const pf=Math.min(FASES[kf]-1,Math.max(1,secDe(pz)-FASE_INI[kf]+1));$("regiao").textContent="Fase "+(kf+1)+"/10 · "+REGIOES[kf%REGIOES.length].nome+" · Ponte "+pf+"/"+(FASES[kf]-1)}}
   nuvens.forEach(n=>{let z=n.userData.oz+((pz*0.15)%700);n.position.set(px+n.userData.ox,n.userData.y,pz+((n.userData.oz-pz*0.85)%700+700)%700-650)});
   // câmera
-  if(auto){}
+  if(auto){if(cabine&&cena&&(cena.tipo==="pouso"||cena.tipo==="decolagem")&&!cena.explodiu){   // cabine nas cenas automáticas: olho do piloto no avião, acompanhando atitude, rente ao chão
+    jato.updateMatrixWorld(true);_ol.set(0,0.95,-1.4).applyQuaternion(jato.quaternion).add(jato.position);camera.position.copy(_ol);camera.quaternion.copy(jato.quaternion);jato.visible=false;_cabAuto=true;camIni=false;atualizarPainel()}}
   else if(estado==="menu"){cineAtualizar(dt)}
   else if(cabine&&estado!=="menu"){
     const cz=pz-1.2;camera.position.set(px,ALT+0.95,cz);
     if(tremor>0){camera.position.x+=(Math.random()-0.5)*tremor*0.6;camera.position.y+=(Math.random()-0.5)*tremor*0.6;tremor=Math.max(0,tremor-dt*2.2)}
-    olhar.set(cx(pz-55)+ofs,ALT-1.2,pz-55);camera.lookAt(olhar);camera.rotation.z+=rolagem*0.85;
+    olhar.set(cx(pz-55)+ofs,ALT-1.2,pz-55);camera.lookAt(olhar);camera.rotation.z+=Math.sign(rolagem)*Math.max(0,Math.abs(rolagem)-0.05)*0.85;
     camIni=false;
   }else{
   const czc=pz+20,cxc=cx(czc)+ofs*0.88;
@@ -2061,6 +2064,7 @@ function passo(dt){
   if(tremor>0){camera.position.x+=(Math.random()-0.5)*tremor;camera.position.y+=(Math.random()-0.5)*tremor;tremor=Math.max(0,tremor-dt*2.2)}
   olhar.set(cx(pz-75)+ofs*0.75,ALT-2,pz-75);camera.lookAt(olhar);camera.rotation.z+=rolagem*0.05;
   }
+  if(_cabAuto&&(!auto||!cabine||!cena||cena.explodiu)){_cabAuto=false;if(!cena||!cena.explodiu)jato.visible=true}
   if(cabine&&estado!=="menu"&&!auto){jato.visible=false;escudo.visible=false;atualizarPainel()}
   // som
   if(estado!=="cena")som.ajustarMotor(vel,estado==="jogando"||estado==="menu",estado==="jogando"&&gatilho(),estado==="menu"?0:0.8);{const dc=$("somDica");if(dc)dc.style.display=(estado==="menu"&&!(som.ac&&som.ac.state==="running"))?"block":"none"}
