@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261213.1920";
+<script>/*VERSAO*/window.BUILD_ID="261213.1938";
 (function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
 function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
 function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
@@ -343,7 +343,9 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:(window.devicePixelRati
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// modo leve (celular/toque): sem passada de sombras e com terreno menos denso — o quadro tinha ~280 mil triângulos, o que travava com tiro e inimigos
+const LEVE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+renderer.shadowMap.enabled=!LEVE;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();
 const COR_NEBLINA=new THREE.Color(0xbcd6ea);
 scene.fog=new THREE.Fog(COR_NEBLINA,170,640);
@@ -436,7 +438,7 @@ void main(){
 }`}));
 agua.rotation.x=-Math.PI/2;agua.position.y=-0.05;scene.add(agua);
 /* ---------- terreno em blocos ---------- */
-const BLOCO=220,LARG=440,SX=176,SZ=96;
+const BLOCO=220,LARG=440,SX=LEVE?128:176,SZ=LEVE?68:96;
 /* texturas fotográficas (embutidas em window.TEX pelo build) */
 const TEXS={};let texProntas=0;
 function carregaTex(nome){const t=new THREE.Texture();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():4);
@@ -498,6 +500,7 @@ const VDEF={
 };
 // árvores antigas ficam mais ralas para dar lugar às novas espécies
 ['pinheiro','pinheiro2','redonda','mata','cerrado'].forEach(k=>{VDEF[k].w=VDEF[k].w.map(v=>v*0.65)});
+if(LEVE)for(const k in VDEF)VDEF[k].n=Math.max(8,Math.round(VDEF[k].n*0.6));   // celular: menos instâncias de vegetação por bloco
 function geoCruz(h,asp){const w=h*asp,P=[],U=[],N=[],I=[];let v=0;
   for(let p=0;p<3;p++){const a=p*Math.PI/3,c=Math.cos(a)*w/2,s=Math.sin(a)*w/2;
     for(let r=0;r<2;r++){P.push(-c,0,-s,c,0,s,c,h,s,-c,h,-s);U.push(0,0,1,0,1,1,0,1);for(let i=0;i<4;i++)N.push(0,1,0);
@@ -1357,7 +1360,7 @@ function dispararMissil(o){const V=31,d=new THREE.Vector3(px,ALT,pz).sub(o).norm
   const sp=new THREE.Sprite(matBrilho);sp.scale.set(5,5,1);sp.material=sp.material.clone();sp.material.color=new THREE.Color(0xff3a2a);m.add(sp);scene.add(m);
   projs.push({obj:m,v:d,vida:7,home:true,sp:V});som.tiroIni("heli",_td||100,clamp((o.x-px)/35,-1,1))}
 function spawnEm(z){
-  const sc=difDe(z),r=Math.random();const forcar=(ultComb-z)>340;   // posto de combustível garantido a cada ~340 m
+  const sc=difDe(z),r=Math.random();const forcar=(ultComb-z)>300;   // posto de combustível garantido a cada ~300 m
   const pComb=0.42-Math.min(0.26,sc*0.03);
   const pCanhao=sc>=2?Math.min(0.22,0.07+(sc-2)*0.025):0;
   const pJato=sc>=1?Math.min(0.17,0.04+sc*0.015):0;
@@ -2192,7 +2195,7 @@ function passo(dt){
 
   if(ativo){
     // velocidade e combustível
-    {const d=difDe(pz);vel=lerp(vel,Math.min(78,36+d*4.2),dt*0.4);comb-=(3.4+d*0.38)*dt;}
+    {const d=difDe(pz);vel=lerp(vel,Math.min(78,36+d*4.2),dt*0.4);comb-=(3.4+d*0.38)*dt*(d>3?0.82:1);}
     // colisão com margens
     const d=distMargem(px,pz);
     {const I=ILHA(secDe(pz-200));if(I&&!I.avisada&&pz-I.zc>0&&pz-I.zc<I.L+230){I.avisada=true;aviso("ILHA À FRENTE! ESCOLHA UM LADO",2.6)}}
@@ -2242,7 +2245,7 @@ function passo(dt){
     if(ativo){
       const dz=Math.abs(e.z-pz);
       if(e.t==="ponte"){if(dz<4)bater()}
-      else if(e.t==="comb"){if(dz<11&&Math.abs(e.x-px)<7.5){comb=Math.min(100,comb+75*dt);abastecendo=true;e.obj.userData.farol.material.color.setHex(0xffffff)}}
+      else if(e.t==="comb"){if(dz<11&&Math.abs(e.x-px)<7.5){comb=Math.min(100,comb+420*dt);abastecendo=true;e.obj.userData.farol.material.color.setHex(0xffffff)}}
       else if(e.t==="navio"){if(dz<e.hl&&Math.abs(e.x-px)<e.r+0.6)bater()}
       else if(e.t!=="canhao"&&dz<3&&Math.abs(e.x-px)<e.r+0.6){e.vivo=false;scene.remove(e.obj);if(invul<=0)explosao(e.obj.position.clone(),false);bater()}
     }
