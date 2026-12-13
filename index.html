@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261213.1321";
+<script>/*VERSAO*/window.BUILD_ID="261213.1341";
 (function(){var K="rdf_reload_"+window.BUILD_ID;
 function ver(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
  if(j&&j.v&&j.v!==window.BUILD_ID){var jog=document.getElementById("hud")&&document.getElementById("hud").classList.contains("on");
@@ -1333,7 +1333,7 @@ let _texQuadra=null,_texCampo=null;const MT={};
 function matsTema(){if(MT.ok)return MT;const S=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r||0.8,metalness:m||0});
   Object.assign(MT,{ok:1,marrom:S(0x5b4330,0.95),verdeEsc:S(0x2f5a2c,0.9),verde:S(0x4a7d36,0.9),verdeClaro:S(0x6a9a45,0.9),seco:S(0x8c7d4a,0.95),palma:S(0x3f7a30,0.9),
     cont:[S(0xb5372b,0.6,0.3),S(0x2e5f9e,0.6,0.3),S(0x3f7d4a,0.6,0.3),S(0xd8a52e,0.6,0.3),S(0xdedede,0.6,0.3)],
-    tenda:S(0x75794f,1),tendaB:S(0x8a8566,1),asfaltoEsc:S(0x3a3d40,0.95),predio:S(0xe6e1d3,0.85),arquib:S(0xa7a79f,0.9),
+    tenda:S(0x75794f,1),tendaB:S(0x8a8566,1),asfaltoEsc:Object.assign(S(0x3a3d40,0.95),{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),predio:S(0xe6e1d3,0.85),arquib:S(0xa7a79f,0.9),
     carros:[0xc0392b,0x2c6fbb,0xe8e8e8,0x222222,0xd4a017,0x6b7b8c].map(c=>S(c,0.5,0.4)),tela:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7})});return MT}
 const _arvGeo={};
 function arvoresBase(g,tipo,pts){const X=matsTema();if(!pts.length)return;
@@ -1361,8 +1361,7 @@ function hangarTema(C,tipo,u0,z,r,len,num,MH){const {add,M,legivel}=C;
   const he=tipo==="ret"?r*1.15:r*0.85,hr=r*1.3;
   for(const sz of[-1,1])add(new THREE.BoxGeometry(len,he,0.4),MH,u0+len/2,he/2,z+sz*r);   // paredes laterais
   add(new THREE.BoxGeometry(0.4,he,2*r),MH,u0+len,he/2,z);                                 // fundo
-  const piso=add(new THREE.PlaneGeometry(len,2*r),M.escuro,u0+len/2,0.03,z,{rx:-Math.PI/2,semSombra:1});
-  if(tipo==="ret"){add(new THREE.BoxGeometry(len+0.8,0.5,2*r+0.8),M.telhado,u0+len/2,he+0.25,z);add(new THREE.BoxGeometry(0.6,0.6,2*r+0.8),M.amarelo,u0-0.1,he-0.2,z,{semSombra:1})}
+  if(tipo==="ret"){add(new THREE.BoxGeometry(len+0.8,0.5,2*r+0.8),M.telhado,u0+len/2,he+0.25,z);add(new THREE.BoxGeometry(0.5,0.7,2*r+1.2),M.amarelo,u0-0.65,he+0.05,z,{semSombra:1})}
   else if(tipo==="gable"){const th=Math.atan((hr-he)/r),sl=Math.hypot(r,hr-he);
     for(const sz of[-1,1])add(new THREE.BoxGeometry(len+0.8,0.3,sl+0.6),M.telhado,u0+len/2,(he+hr)/2+0.1,z+sz*r/2,{rx:sz*th});
     const sh=new THREE.Shape();sh.moveTo(-r,he);sh.lineTo(r,he);sh.lineTo(0,hr);const tri=new THREE.ShapeGeometry(sh);add(tri,MH,u0+len,0,z,{ry:Math.PI/2});add(tri,MH,u0,0,z,{ry:Math.PI/2,semSombra:1})}
@@ -1396,12 +1395,12 @@ function modulosTema(C){const {g,add,chao,sombra,M}=C,X=matsTema();
     add(new THREE.SphereGeometry(0.3,8,6),new THREE.MeshBasicMaterial({color:0xff2020}),0,34.2,0,{pai:c,semSombra:1});sombrear(c)};
   const container=(u,z,y,i,ry)=>{const m=add(new THREE.BoxGeometry(2.5,2.6,6.1),X.cont[i%5],u,y,z,{ry:ry||0});return m};
   const quadra=(u,z)=>{if(!_texQuadra)_texQuadra=texQuadra();
-    chao(15,28,new THREE.MeshStandardMaterial({map:_texQuadra,roughness:0.85}),u,z,0.06).renderOrder=1;
+    chao(15,28,new THREE.MeshStandardMaterial({map:_texQuadra,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),u,z,0.06).renderOrder=1;
     for(const sz of[-1,1]){const zz=z+sz*13.2;add(new THREE.CylinderGeometry(0.1,0.1,3.4,6),M.aco,u,1.7,zz+sz*0.9);add(new THREE.BoxGeometry(1.8,1.05,0.07),M.branco,u,3.25,zz+sz*0.2,{semSombra:1});
       add(new THREE.TorusGeometry(0.23,0.025,5,14),M.verm,u,2.95,zz-sz*0.3,{rx:Math.PI/2,semSombra:1})}
     for(let i=0;i<3;i++)add(new THREE.BoxGeometry(2.0,0.6+i*0.6,16),X.arquib,u+10.5+i*1.6,(0.6+i*0.6)/2,z)};   // arquibancada
   const campo=(u,z)=>{if(!_texCampo)_texCampo=texCampo();
-    chao(24,44,new THREE.MeshStandardMaterial({map:_texCampo,roughness:0.95}),u,z,0.05).renderOrder=1;
+    chao(24,44,new THREE.MeshStandardMaterial({map:_texCampo,roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),u,z,0.05).renderOrder=1;
     for(const sz of[-1,1]){const zz=z+sz*22;for(const sx of[-1,1])add(new THREE.CylinderGeometry(0.07,0.07,2.4,6),M.branco,u+sx*3.6,1.2,zz,{semSombra:1});add(new THREE.CylinderGeometry(0.07,0.07,7.2,6),M.branco,u,2.4,zz,{rz:Math.PI/2,semSombra:1})}};
   const carro=(u,z,ry,mat)=>{const c=grupo(u,z,ry),o={pai:c};add(new THREE.BoxGeometry(1.8,0.65,4.1),mat,0,0.75,0,o);add(new THREE.BoxGeometry(1.6,0.55,2.1),M.vidro,0,1.3,-0.15,o);
     for(const sx of[-0.9,0.9])for(const sz of[-1.3,1.3])add(new THREE.CylinderGeometry(0.34,0.34,0.25,8),M.pneu,sx,0.34,sz,{pai:c,rz:Math.PI/2});sombrear(c)};
@@ -1409,7 +1408,6 @@ function modulosTema(C){const {g,add,chao,sombra,M}=C,X=matsTema();
 
 function zonaTema(C,T){const {add,chao,M,g}=C,X=matsTema(),Z=modulosTema(C);
   if(T.zA==="blindados"){for(const u of[53,64])for(let z=30;z<=100;z+=14)Z.tanque(u,z,0,(u+z)%28<14?M.oliva:M.oliva2);
-    for(let z=36;z<=96;z+=30)add(new THREE.BoxGeometry(0.3,0.1,76),M.escuro,58.5,0.05,66,{semSombra:1});   // faixa de pátio entre as filas
     add(new THREE.BoxGeometry(18,0.1,86),M.taxi,58.5,0.03,65,{semSombra:1}).receiveShadow=true}
   else if(T.zA==="esporte"){Z.quadra(57,38);Z.campo(58.5,96)}
   else if(T.zA==="conteineres"){let n=0;for(const u of[51.5,54.5,62.5,65.5])for(let z=28;z<=92;z+=6.5){const alt=1+(((n*7+u)|0)%3);n++;for(let a=0;a<alt;a++)Z.container(u,z,1.3+a*2.6,n+a)}
@@ -1458,7 +1456,7 @@ function construirBase(B){
   for(const z of[-80,-45,-10]){for(let u=2;u<19;u+=3)chao(2,0.25,M.amarelo,u,z,0.06)}
   chao(0.3,140,M.amarelo,11,-60,0.06);
   // ---- hangares em arco ----
-  const MHc=matHangar.clone();MHc.color.setHex(T.cor);
+  const MHc=matHangar.clone();MHc.color.setHex(T.cor);if(T.hg!=="arco"){MHc.map=matHangar.map.clone();MHc.map.repeat.set(1.2,0.7);MHc.map.needsUpdate=true;MHc.map.anisotropy=8}
   const hangar=(u0,z,r,len,num)=>{
     if(T.hg!=="arco"){hangarTema({add,M,legivel},T.hg,u0,z,r,len,num,MHc);return}
     const sh=new THREE.CylinderGeometry(r,r,len,36,1,true,0,Math.PI);sh.rotateZ(Math.PI/2);add(sh,MHc,u0+len/2,0,z);
@@ -1954,7 +1952,8 @@ function passo(dt){
     if(secDe(pz+20)>=FASE_INI[faseAtual+1]-1&&estado==="jogando"){iniciarPouso();return}
     // tiros
     const atirando=gatilho();tiroT-=dt;if(!atirando)tiroT=Math.min(tiroT,0);else if(tiroT<=0){tiroT=0.11;
-      for(const s of[-1,1]){const m=new THREE.Mesh(geoBala,matBala);const bo=ofs+s*1.1;m.position.set(cx(pz-3)+bo,ALT-0.15,pz-3);scene.add(m);balas.push({obj:m,vida:1.1,ofs:bo})}
+      for(const s of[-1,1]){const m=new THREE.Mesh(geoBala,matBala);const sy=Math.sin(yawS),cy=Math.cos(yawS);   // a bala sai do bico na direção em que o avião aponta e segue reta
+        m.position.set(px+s*1.1*cy-3*sy,ALT-0.15,pz+s*1.1*sy-3*cy);m.rotation.y=yawS;scene.add(m);balas.push({obj:m,vida:1.1,vx:-150*sy,vz:-150*cy})}
       if(!(som.laco&&som.laco.t))som.bip(1500,500,0.045,0.018)}
     if(comb<=0){comb=0;bater()}
   }
@@ -2004,7 +2003,7 @@ function passo(dt){
     if(p.vida<=0)scene.remove(p.obj)}
   projs=projs.filter(p=>p.vida>0);
   // balas
-  for(const b of balas){b.obj.position.z-=150*dt;b.vida-=dt;{const z=b.obj.position.z;b.obj.position.x=cx(z)+b.ofs;b.obj.rotation.y=-Math.atan2(cx(z-4)-cx(z),4)}
+  for(const b of balas){b.obj.position.z+=b.vz*dt;b.obj.position.x+=b.vx*dt;b.vida-=dt;
     const bx=b.obj.position.x,bz=b.obj.position.z;
     if(distMargem(bx,bz)>0.5&&b.vida>0){b.vida=0;emitir(fumaca,b.obj.position,3,4,0.5,1.5,0x7a6a55,0x3a3a3a,2)}
     for(const e of ents){if(!e.vivo||b.vida<=0||e.t==="comb")continue;
