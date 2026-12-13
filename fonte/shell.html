@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
 <script>/*VERSAO*/window.BUILD_ID="__BUILD__";
-(function(){var K="rdf_reload_"+window.BUILD_ID;
+(function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
+function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
+function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
+  var t=document.getElementById("versaoTxt");if(t)t.textContent="atualizando…";
+  location.replace(location.pathname+"?v="+novo+"&t="+Date.now())}
 function ver(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
- if(j&&j.v&&j.v!==window.BUILD_ID){var jog=document.getElementById("hud")&&document.getElementById("hud").classList.contains("on");
-  if(jog)return;try{if(sessionStorage.getItem(K+"_"+j.v))return;sessionStorage.setItem(K+"_"+j.v,"1")}catch(e){}
-  location.replace(location.pathname+"?v="+j.v)}}).catch(function(){})}catch(e){}}
-addEventListener("load",function(){setTimeout(ver,400);var t=document.getElementById("versaoTxt");if(t)t.textContent="v"+window.BUILD_ID});
+ if(j&&j.v&&j.v!==window.BUILD_ID){novo=j.v;aplicar()}}).catch(function(){})}catch(e){}}
+addEventListener("load",function(){setTimeout(ver,300);var t=document.getElementById("versaoTxt");if(t)t.textContent="v"+window.BUILD_ID;setInterval(function(){if(!document.hidden){ver();aplicar()}},15000)});
+addEventListener("pageshow",function(e){if(e.persisted)ver()});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)ver()});
 })();</script>
 <style>
