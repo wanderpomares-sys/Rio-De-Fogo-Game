@@ -1617,18 +1617,26 @@ function adiHTML(){
   $("rebites").innerHTML=rb;
 })();
 function agulha(o,val){const el=$("n"+o.id);if(el){const a=o.a0+clamp((val-o.min)/(o.max-o.min),0,1)*(o.a1-o.a0);el.setAttribute("transform",`rotate(${a.toFixed(1)} 50 50)`)}}
+let _pn={kmh:null,alt:null,rum:null,rol:0,txt:{}};
+function _txt(id,v){if(_pn.txt[id]!==v){_pn.txt[id]=v;$(id).textContent=v}}
 function atualizarPainel(){
-  const kmh=vel*9,altm=(ALT+Math.sin(tempo*2.1)*0.15)*30,rolG=rolagem*57.3*0.85;
+  // valores suavizados e arredondados: nada de números tremendo nem faixas balançando
+  const kmhA=vel*9,altA=ALT*30,rolA=rolagem*57.3*0.85;
+  if(_pn.kmh===null){_pn.kmh=kmhA;_pn.alt=altA;_pn.rum=null}
+  _pn.kmh=lerp(_pn.kmh,kmhA,0.1);_pn.alt=lerp(_pn.alt,altA,0.1);_pn.rol=lerp(_pn.rol,rolA,0.25);
+  const kmh=Math.round(_pn.kmh),altm=Math.round(_pn.alt),rolG=Math.round(_pn.rol*2)/2;
   agulha(DIAIS.Vel,kmh);agulha(DIAIS.Alt,altm);agulha(DIAIS.Comb,comb);
-  $("tVel").textContent=Math.round(kmh);$("tAlt").textContent=Math.round(altm);$("tComb").textContent=Math.round(comb)+"%";
+  _txt("tVel",String(kmh));_txt("tAlt",String(altm));_txt("tComb",Math.round(comb)+"%");
   $("adiG").setAttribute("transform",`rotate(${rolG.toFixed(1)} 50 50)`);
   $("horizonte").setAttribute("transform",`rotate(${rolG.toFixed(1)} 200 300)`);
-  const rumoGraus=((Math.round(-Math.atan2(cx(pz-6)-cx(pz),6)*57.3)+360)%360);
-  $("rumoTxt").textContent=String(rumoGraus).padStart(3,"0")+"°";
+  const rumA=-Math.atan2(cx(pz-6)-cx(pz),6)*57.3;
+  if(_pn.rum===null)_pn.rum=rumA;else{let d=rumA-_pn.rum;d=((d+540)%360)-180;_pn.rum+=d*0.08}
+  const rumoGraus=((Math.round(_pn.rum)%360)+360)%360;
+  _txt("rumoTxt",String(rumoGraus).padStart(3,"0")+"°");
   $("fRum").setAttribute("transform",`translate(${(200-(rumoGraus+360)*2).toFixed(1)} 0)`);
   $("fVel").setAttribute("transform",`translate(0 ${(300+kmh*0.5).toFixed(1)})`);$("fAlt").setAttribute("transform",`translate(0 ${(300+altm*0.8).toFixed(1)})`);
-  $("hVel").textContent=Math.round(kmh);$("hAlt").textContent=Math.round(altm);
-  $("hMach").textContent="M "+(kmh/1225).toFixed(2);$("hComb").textContent="COMB "+Math.round(comb);
+  _txt("hVel",String(kmh));_txt("hAlt",String(altm));
+  _txt("hMach","M "+(kmh/1225).toFixed(2));_txt("hComb","COMB "+Math.round(comb));
   const baixo=comb<25,pisca=Math.floor(tempo*3)%2===0;
   $("luzComb").classList.toggle("on",baixo&&pisca);$("luzMaster").classList.toggle("on",baixo&&pisca);$("luzEscudo").classList.toggle("on",invul>0);
 }
