@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261213.1815";
+<script>/*VERSAO*/window.BUILD_ID="261213.1840";
 (function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
 function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
 function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
@@ -1429,7 +1429,9 @@ function baseDaFase(k){ // base localizada no início da fase k (= fim da fase k
   if(BASES[k])return BASES[k];const D=baseDados(k);
   return(BASES[k]={k,...D,obj:null});
 }
-function corrDec(x,z){for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const dz=zb-z;if(dz<-(BZ+700)||dz>BZ+460)continue;if(Math.abs(dz)<BZ-40)continue;const B=baseDados(k);if(Math.abs(x-B.bx)<75)return true}return false}   // corredores de aproximação e decolagem: sem árvores nem rochas altas
+function corrDec(x,z){for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const dz=zb-z;if(dz<-(BZ+700)||dz>BZ+460)continue;if(Math.abs(dz)<BZ-40)continue;const B=baseDados(k);if(Math.abs(x-B.bx)<75)return true}
+  for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;if(z>zb-120||z<zb-760)continue;const B=baseDados(k);if(Math.abs(x-xNomDec(B.bx,zb,z))<95)return true}return false}
+function xNomDec(bx,zb,z){const zFim=zb-520,zC0=zb-190,u=clamp((zC0-z)/(zC0-zFim),0,1);return lerp(bx,cx(z),u*u*(3-2*u))}   // eixo nominal da decolagem: da pista ao eixo do rio   // corredores de aproximação e decolagem: sem árvores nem rochas altas
 function naBase(x,z){for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;if(Math.abs(z-zb)>BZ+6)continue;const B=baseDados(k);const u=B.lado*(x-B.bx);if(u>BX0-6&&u<BX1+6)return true}return false}
 const matAsfalto=new THREE.MeshStandardMaterial({color:0xcfcfcf,roughness:0.88,map:texRep("asfalto",3,52)});
 const matHangar=new THREE.MeshStandardMaterial({color:0xe4e8ec,metalness:0.55,roughness:0.42,side:THREE.DoubleSide,map:texRep("metal",7,2)});
@@ -1816,7 +1818,7 @@ function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em sem
   ultComb=z0-60;pz=zb+60;ofs=0;alvoX=0;proxSpawn=z0-90;BOSS_FEITO[k]=false;proxPonte=-(FASE_INI[k]+1)*PONTE_CADA;
   blocos.forEach((b,i)=>montarBloco(b,zb+50-i*BLOCO));
   if(B.obj){scene.remove(B.obj);B.obj=null}construirBase(B);
-  estado="cena";
+  estado="cena";jato.visible=true;   // depois do game over o jato ficava escondido (bater() o oculta): a decolagem rodava sem avião
   // trajeto no solo (coordenadas locais u,z): pátio em frente ao hangar 3 → pista de táxi u=15 → semicírculo r=7,5 → eixo da pista, apontado para o rio (-z)
   const uT=14,zIni=40,zU=122,rU=7,G=[];
   const pt=(u,z,du,dz)=>G.push({x:bx+L*u,z:zb+z,psi:Math.atan2(L*du,dz)});
@@ -1828,8 +1830,10 @@ function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em sem
   const cum=[0];for(let i=1;i<G.length;i++)cum.push(cum[i-1]+Math.hypot(G[i].x-G[i-1].x,G[i].z-G[i-1].z));
   // caminho lateral nominal depois da decolagem: junta o eixo da pista ao eixo do rio com curva suave
   const zFim=zb-520,zC0=zb-190;
-  const xNom=z=>{const u=clamp((zC0-z)/(zC0-zFim),0,1);return lerp(bx,cx(z),u*u*(3-2*u))};
-  const clr=(x,z)=>altura(x,z)+22;
+  const xNom=z=>xNomDec(bx,zb,z);
+  // obstáculo = terreno mais alto sob as asas e o nariz (cache em grade de 5 m: a mesma conta roda muitas vezes no ensaio)
+  const _cc=new Map();
+  const clr=(x,z)=>{const gx=Math.round(x/5),gz=Math.round(z/5),key=gz*40000+gx;let v=_cc.get(key);if(v===undefined){const X=gx*5,Z=gz*5;v=Math.max(altura(X,Z),altura(X-9,Z),altura(X+9,Z),altura(X,Z-8))+24;_cc.set(key,v)}return v};
   let Hc=hb+28;for(let z=zb-60;z>=zFim-100;z-=8)for(let d=-35;d<=35;d+=10)Hc=Math.max(Hc,clr(xNom(z)+d,z));
   // ângulo de subida constante: a menor rampa (a partir do ponto de decolagem) que passa 16 m acima de todo o terreno do trajeto, +15% de margem, no máximo 22°
   let sMax=0.14;for(let z=zb-110;z>=zFim-300;z-=6)sMax=Math.max(sMax,(clr(xNom(z),z)-YG)/(zb-80-z));
@@ -1840,22 +1844,29 @@ function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em sem
       blocos.forEach((b,i)=>montarBloco(b,pz+130-i*BLOCO+BLOCO*0.5+160));
       estado="pronto";$("iniciarFase").classList.add("on");$("faseTxt").textContent="FASE "+(k+1)+" · "+REGIOES[regDeFase(k)].nome}};
   // ensaio: roda a mesma física sem desenhar e escolhe a menor rampa de subida (10°–24°) que mantém ≥ 12 m de folga sobre o terreno (asas incluídas)
-  for(let gs=10;gs<=24;gs++){
-    const t=Object.assign({},cena,{gSub:gs*Math.PI/180,pular:false});let mn=1e9;
-    for(let n=0;n<4000&&t.z>zFim;n++){fisicaDecolagem(t,0.05);if(t.fase==="ar"&&t.y>t.YG+6){const h=Math.max(altura(t.x,t.z),altura(t.x-6,t.z),altura(t.x+6,t.z),altura(t.x,t.z-12));mn=Math.min(mn,t.y-h)}}
-    cena.gSub=t.gSub;cena.folga=mn;if(mn>=20)break}
+  let melhor=-1e9,gMelhor=14*Math.PI/180;
+  for(let gs=10;gs<=30;gs++){
+    const t=Object.assign({},cena,{gSub:gs*Math.PI/180,pular:false,acc:0});let mn=1e9;
+    for(let n=0;n<12000&&t.z>zFim;n++){fisicaDecolagem(t,DT_DEC);if(t.fase==="ar"&&t.y>t.YG+6&&t.z<t.zb-60){const h=Math.max(altura(t.x,t.z),altura(t.x-9,t.z),altura(t.x+9,t.z),altura(t.x,t.z-12));if(h>t.YG+3)mn=Math.min(mn,t.y-h)}}   // só conta onde o terreno realmente sobe (na planície da base qualquer altura serve)
+    if(mn>melhor){melhor=mn;gMelhor=t.gSub}if(mn>=18)break}
+  cena.gSub=gMelhor;cena.folga=melhor;
   camPos.set(G[0].x,YG+6.5,G[0].z-17);
   faseAtual=k;aviso("TOQUE PARA PULAR",2.2);
 }
 let faseAtual=0,snap=null;
 addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;if(estado==="cena"&&cena&&cena.tipo==="decolagem"&&cena.t>2.5)cena.pular=true});
+const DT_DEC=1/60;
+// segurança: a decolagem é automática, então nunca pode bater. Se algum caso extremo ficar a menos de 9 m de uma encosta, o avião sobe até a folga mínima.
+function pisoDecolagem(c){if(c.fase!=="ar"||c.z>c.zb-60||c.y<c.YG+5)return;const s=Math.sin(c.psi),k=Math.cos(c.psi);let h=-1e9;
+  for(const [a,b] of [[0,0],[0,14],[0,28],[9,0],[-9,0],[9,10],[-9,10]])h=Math.max(h,altura(c.x+k*a+s*b,c.z-s*a+k*b));
+  if(c.y<h+10){c.y=h+10;c.gamma=Math.max(c.gamma,0.25)}}
 function fisicaDecolagem(c,dt){
   const G=c.G,cum=c.cum,G2=9.81,R=Math.PI/180;
   if(c.fase==="solo"){
     const sArc0=cum[c.iArc0],sArc1=cum[c.iArc1];
-    if(c.s<sArc0){const perm=Math.sqrt(36+2*3*(sArc0-c.s));c.v=Math.min(c.v+5*dt,18,perm)}
-    else if(c.s<sArc1)c.v=lerp(c.v,6,1-Math.exp(-4*dt));
-    else{c.v+=10.5*dt;if(c.v>=50)c.rot=true;if(c.rot)c.theta=Math.min(10*R,c.theta+6*R*dt);
+    if(c.s<sArc0){const perm=Math.sqrt(49+2*4.5*(sArc0-c.s));c.v=Math.min(c.v+8*dt,24,perm)}
+    else if(c.s<sArc1)c.v=lerp(c.v,7,1-Math.exp(-4*dt));
+    else{c.v+=15*dt;if(c.v>=44)c.rot=true;if(c.rot)c.theta=Math.min(10*R,c.theta+10*R*dt);
       if(c.rot&&c.theta>=8*R){c.fase="ar";c.gamma=0;c.tAr=0;c.roll=0}}
     c.s+=c.v*dt;
     let i=1;while(i<G.length-1&&cum[i]<c.s)i++;
@@ -1866,11 +1877,11 @@ function fisicaDecolagem(c,dt){
   }
   if(c.fase==="ar"){
     c.tAr+=dt;
-    if(c.v<70)c.v+=3*dt;
+    if(c.v<70)c.v+=6*dt;
     // comando de trajetória: aproxima a altitude de cruzeiro (sem passar dela) e respeita o terreno à frente
     let gc=clamp((c.Hc-c.y)/(c.v*1.3),0,c.gSub);
-    for(let d=30;d<=360;d+=30){const q=clamp((c.clr(c.x+Math.sin(c.psi)*d,c.z+Math.cos(c.psi)*d)-c.y)/d,0,0.35);gc=Math.max(gc,q)}
-    const dg=clamp((gc-c.gamma)*1.3,-4*R,6*R)*dt;c.gamma=Math.max(0,c.gamma+dg);
+    for(let d=20;d<=460;d+=20){const q=clamp((c.clr(c.x+Math.sin(c.psi)*d,c.z+Math.cos(c.psi)*d)-c.y)/d,0,0.6);gc=Math.max(gc,q)}
+    const dg=clamp((gc-c.gamma)*2.2,-6*R,13*R)*dt;c.gamma=Math.max(0,c.gamma+dg);
     // lateral: persegue o ponto nominal 70 m à frente, giro máximo 0,09 rad/s (≈ 30° de inclinação)
     const zt=c.z-70,xt=c.xNom(zt);
     const psid=Math.atan2(xt-c.x,zt-c.z);let e=psid-c.psi;e=Math.atan2(Math.sin(e),Math.cos(e));
@@ -1883,15 +1894,13 @@ function fisicaDecolagem(c,dt){
 }
 function passoDecolagem(dt){
   const c=cena;c.t+=dt;
-  dt=Math.min(dt,0.05);
   if(c.explodiu)return;
-  fisicaDecolagem(c,dt);
+  c.acc=(c.acc||0)+Math.min(dt,0.1);dt=Math.min(dt,0.05);
+  while(c.acc>=DT_DEC){fisicaDecolagem(c,DT_DEC);pisoDecolagem(c);c.acc-=DT_DEC}   // passo fixo: o voo real repete exatamente o ensaio feito em iniciarDecolagem
   jato.position.set(c.x,c.y,c.z);
   const d=new THREE.Vector3(Math.sin(c.psi)*Math.cos(c.theta),Math.sin(c.theta),Math.cos(c.psi)*Math.cos(c.theta));
   jato.lookAt(jato.position.clone().sub(d));jato.rotateZ(c.fase==="ar"?c.roll:0);
   pz=c.z;px=c.x;
-  if(!c.armado&&c.fase==="ar"&&c.y-altura(c.x,c.z)>6)c.armado=true;
-  if(c.armado&&colideTerreno()<0.5)cenaExplode(c,()=>{cena=null;iniciarDecolagem(c.kk)});
   trem.visible=c.y<baseDaFase(faseAtual).hb+7;
   jato.userData.chama.scale.set(1,0.5+c.v*0.02,1);
   const atras=new THREE.Vector3(-Math.sin(c.psi),0,-Math.cos(c.psi));
