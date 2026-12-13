@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261213.2107";
+<script>/*VERSAO*/window.BUILD_ID="261213.2114";
 (function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
 function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
 function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
@@ -251,8 +251,10 @@ function hw(z){
   const dPonte=Math.abs(((-z)%PONTE_CADA+PONTE_CADA)%PONTE_CADA-PONTE_CADA/2); // distância à ponte
   const perto=PONTE_CADA/2-dPonte; // 0 na ponte
   if(perto<60) w=lerp(22*Math.max(0.85,estreita(z)),w,perto/60);
-  return w+ilha(z)*0.85;
+  const ih=ilha(z);
+  return ih>0?Math.max(w+ih*0.85,ih+CANAL_MIN):w;   // com ilha, cada canal lateral tem no mínimo CANAL_MIN m (o avião sempre cabe dos dois lados)
 }
+const CANAL_MIN=26;
 function frac(x){return x-Math.floor(x)}
 function hash(n,k){return frac(Math.sin(n*127.1+k*311.7)*43758.5453)}
 const _ilhaCache={};
@@ -1300,7 +1302,7 @@ function dispararMissil(o){const V=31,d=new THREE.Vector3(px,ALT,pz).sub(o).norm
   const sp=new THREE.Sprite(matBrilho);sp.scale.set(5,5,1);sp.material=sp.material.clone();sp.material.color=new THREE.Color(0xff3a2a);m.add(sp);scene.add(m);
   projs.push({obj:m,v:d,vida:7,home:true,sp:V});som.tiroIni("heli",_td||100,clamp((o.x-px)/35,-1,1))}
 function spawnEm(z){
-  const sc=difDe(z),r=Math.random();const forcar=(ultComb-z)>340;   // posto de combustível garantido a cada ~340 m
+  const sc=difDe(z),r=Math.random();const forcar=(ultComb-z)>300;   // posto de combustível garantido a cada ~340 m
   const pComb=0.42-Math.min(0.26,sc*0.03);
   const pCanhao=sc>=2?Math.min(0.22,0.07+(sc-2)*0.025):0;
   const pJato=sc>=1?Math.min(0.17,0.04+sc*0.015):0;
@@ -2121,7 +2123,7 @@ function passo(dt){
 
   if(ativo){
     // velocidade e combustível
-    {const d=difDe(pz);vel=lerp(vel,Math.min(78,36+d*4.2),dt*0.4);comb-=(3.4+d*0.38)*dt;}
+    {const d=difDe(pz);vel=lerp(vel,Math.min(78,36+d*4.2),dt*0.4);comb-=(3.4+d*0.38)*dt*(d>3?0.82:1);}
     // colisão com margens
     const d=distMargem(px,pz);
     {const I=ILHA(secDe(pz-200));if(I&&!I.avisada&&pz-I.zc>0&&pz-I.zc<I.L+230){I.avisada=true;aviso("ILHA À FRENTE! ESCOLHA UM LADO",2.6)}}
@@ -2171,7 +2173,7 @@ function passo(dt){
     if(ativo){
       const dz=Math.abs(e.z-pz);
       if(e.t==="ponte"){if(dz<4)bater()}
-      else if(e.t==="comb"){if(dz<11&&Math.abs(e.x-px)<7.5){comb=Math.min(100,comb+75*dt);abastecendo=true;e.obj.userData.farol.material.color.setHex(0xffffff)}}
+      else if(e.t==="comb"){if(dz<11&&Math.abs(e.x-px)<7.5){comb=Math.min(100,comb+420*dt);abastecendo=true;e.obj.userData.farol.material.color.setHex(0xffffff)}}
       else if(e.t==="navio"){if(dz<e.hl&&Math.abs(e.x-px)<e.r+0.6)bater()}
       else if(e.t!=="canhao"&&dz<3&&Math.abs(e.x-px)<e.r+0.6){e.vivo=false;scene.remove(e.obj);if(invul<=0)explosao(e.obj.position.clone(),false);bater()}
     }
