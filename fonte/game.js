@@ -40,9 +40,28 @@ const REGIOES=[
  {nome:"VALE VERDE",grama:0x56803a,grama2:0x3b6427,seca:0x8a8a4a,rocha:0x787068,rocha2:0x5d5852,areia:0xb9a57a,top:0x2f6fb8,hor:0xbcd6ea,sol:0xffe2b8,solI:1.9,morro:1},
  {nome:"CÂNION VERMELHO",grama:0x8a7a3a,grama2:0x6e6230,seca:0xa8864a,rocha:0xa8603e,rocha2:0x7e4630,areia:0xd2a46e,top:0x3a78c0,hor:0xe3c9a6,sol:0xffd29a,solI:2.1,morro:1.45},
  {nome:"ENTARDECER",grama:0x5a7034,grama2:0x3e5428,seca:0x8a7a44,rocha:0x7a6a62,rocha2:0x5a4c48,areia:0xc29a70,top:0x3b3f86,hor:0xf2a36a,sol:0xff9a5a,solI:1.7,morro:1.1},
- {nome:"MATA FECHADA",grama:0x2f6a2a,grama2:0x1f4e20,seca:0x4f6a2e,rocha:0x5e665e,rocha2:0x474e48,areia:0x8f8462,top:0x56789a,hor:0xb7c8c4,sol:0xf2f0dc,solI:1.5,morro:0.9}
+ {nome:"MATA FECHADA",grama:0x2f6a2a,grama2:0x1f4e20,seca:0x4f6a2e,rocha:0x5e665e,rocha2:0x474e48,areia:0x8f8462,top:0x56789a,hor:0xb7c8c4,sol:0xf2f0dc,solI:1.5,morro:0.9},
+ {nome:"RIO GELADO",grama:0xe3ebf0,grama2:0xc4d3dd,seca:0xb4c2cc,rocha:0x8a98a4,rocha2:0x66747f,areia:0xeef3f6,top:0x6a8cb4,hor:0xdde9f3,sol:0xeaf2ff,solI:1.5,morro:1.35,
+  fogN:120,fogF:540,hemiC:0xdce8ff,hemiG:0xa9b8c8,hemiI:1.15,aguaR:0x2f6d80,aguaF:0x0b3142,tinta:0xf4f8ff,tintaK:0.72,clima:"neve",nuvemC:0xeaf0f8,nuvemO:0.9},
+ {nome:"PÂNTANO",grama:0x4b5c2c,grama2:0x33421f,seca:0x6a6a34,rocha:0x5a5a48,rocha2:0x44443a,areia:0x6f6a45,top:0x6a8878,hor:0xb0c0a2,sol:0xf0eab8,solI:1.25,morro:0.45,
+  fogN:55,fogF:340,hemiC:0xc4d4b0,hemiG:0x3c4a22,aguaR:0x3f4b24,aguaF:0x182210,tinta:0x8aa060,tintaK:0.28,nuvemC:0xc8d0c0,nuvemO:0.9},
+ {nome:"RIO NO DESERTO",grama:0xc9a560,grama2:0xb08d48,seca:0xd8b878,rocha:0xc08a5a,rocha2:0x9a6a44,areia:0xe8d098,top:0x3a86d0,hor:0xf4dfae,sol:0xfff0c8,solI:2.4,morro:0.75,
+  fogN:230,fogF:780,hemiC:0xfff0d0,hemiG:0xb89860,aguaR:0x2f8a8a,aguaF:0x0a4a52,tinta:0xffe0a0,tintaK:0.3,nuvemC:0xfff4e0,nuvemO:0.35},
+ {nome:"TEMPESTADE",grama:0x3a5230,grama2:0x283a22,seca:0x555a3a,rocha:0x555a60,rocha2:0x3c4048,areia:0x6a6650,top:0x262e3c,hor:0x6a7684,sol:0xb8c4d4,solI:0.95,morro:1,
+  fogN:70,fogF:430,hemiC:0x8090a8,hemiG:0x3a4a3a,hemiI:0.95,expo:1.0,aguaR:0x2a3f48,aguaF:0x0a1820,tinta:0x7a8a9a,tintaK:0.3,clima:"chuva",nuvemC:0x5a6270,nuvemO:0.97},
+ {nome:"NOITE",grama:0x24403a,grama2:0x182a28,seca:0x34443a,rocha:0x44506a,rocha2:0x2c3246,areia:0x586070,top:0x070d24,hor:0x1d2e52,sol:0x9fb4ea,solI:0.85,morro:1,
+  fogN:100,fogF:540,hemiC:0x5a70b0,hemiG:0x182030,hemiI:0.85,expo:1.35,aguaR:0x142e44,aguaF:0x040e1a,tinta:0x6a80c0,tintaK:0.3,estrelas:1,nuvemC:0x2a3458,nuvemO:0.55},
+ {nome:"VULCÃO",grama:0x3c2c26,grama2:0x2a1c18,seca:0x5a3a28,rocha:0x2e2a28,rocha2:0x1c1a1a,areia:0x4c3c32,top:0x2a1210,hor:0xc8581e,sol:0xff7c3c,solI:1.6,morro:1.7,
+  fogN:90,fogF:500,hemiC:0xff9a60,hemiG:0x341a10,hemiI:0.95,aguaR:0x6e2c14,aguaF:0x260a06,tinta:0x6a3a28,tintaK:0.5,clima:"brasa",nuvemC:0x4a2a22,nuvemO:0.92},
+ {nome:"CIDADE INDUSTRIAL",grama:0x5a5e50,grama2:0x44483f,seca:0x6e6a58,rocha:0x6a6e72,rocha2:0x4a4e52,areia:0x8a8676,top:0x667282,hor:0xb6b8b0,sol:0xe8e0c8,solI:1.3,morro:0.6,
+  fogN:90,fogF:470,hemiC:0xc8ccd0,hemiG:0x50503c,aguaR:0x3a4a44,aguaF:0x141c1a,tinta:0x9a9a90,tintaK:0.3,nuvemC:0xb8bcc0,nuvemO:0.95}
 ];
-function regiaoDe(z){return faseDe(z)%REGIOES.length}
+{const RD={fogN:170,fogF:640,hemiC:0xd6e6ff,hemiG:0x6a7048,hemiI:1,expo:1.05,aguaR:0x1f4f4a,aguaF:0x082430,tinta:0xffffff,tintaK:0,clima:"",estrelas:0,nuvemC:0xffffff,nuvemO:0.85};
+ for(let i=0;i<REGIOES.length;i++)REGIOES[i]=Object.assign({},RD,REGIOES[i])}
+// ordem das fases (índices em REGIOES): Vale · Cânion · Mata · Gelo · Pântano · Deserto · Entardecer · Tempestade · Noite · Vulcão · Cidade
+const ORDEM_REG=[0,1,3,4,5,6,2,7,8,9,10];
+const regDeFase=k=>ORDEM_REG[k%ORDEM_REG.length];
+function regiaoDe(z){return regDeFase(faseDe(z))}
 function ruido(x,z){return Math.sin(x*0.045+z*0.013)*Math.cos(z*0.037-x*0.011)*5+Math.sin(x*0.13+z*0.09)*1.6+Math.sin(z*0.21+x*0.05)*0.8}
 function distMargem(x,z){const a=Math.abs(x-cx(z)),ih=ilha(z);if(ih>0&&a<ih)return ih-a;const dOut=a-hw(z);if(ih>0)return Math.max(dOut,ih-a);return dOut}
 function limCanal(x,z,m){const cs=canais(z);let c=cs[0];for(const k of cs)if(x>=k[0]-2&&x<=k[1]+2)c=k;return[c[0]+m,c[1]-m]}
@@ -105,7 +124,7 @@ const ceu=new THREE.Mesh(new THREE.SphereGeometry(800,24,16),new THREE.ShaderMat
   fragmentShader:"uniform vec3 top;uniform vec3 hor;uniform vec3 sol;varying vec3 vP;void main(){float h=clamp(vP.y*1.6,0.0,1.0);vec3 c=mix(hor,top,pow(h,0.7));float s=max(dot(vP,sol),0.0);c+=vec3(1.0,0.85,0.6)*pow(s,180.0)*2.0+vec3(1.0,0.8,0.5)*pow(s,8.0)*0.25;gl_FragColor=vec4(c,1.0);}"}));
 scene.add(ceu);
 
-scene.add(new THREE.HemisphereLight(0xd6e6ff,0x6a7048,1.0));
+const hemi=new THREE.HemisphereLight(0xd6e6ff,0x6a7048,1.0);scene.add(hemi);
 const sol=new THREE.DirectionalLight(0xffe2b8,1.9);
 sol.castShadow=true;sol.shadow.mapSize.set(1024,1024);
 const sc=sol.shadow.camera;sc.left=-70;sc.right=70;sc.top=90;sc.bottom=-60;sc.near=10;sc.far=260;sol.shadow.bias=-0.0008;
@@ -214,21 +233,21 @@ if(uOk>0.5){
   diffuseColor.rgb*=d;
 }`)};
 const cAreia=new THREE.Color(0xb9a57a),cLama=new THREE.Color(0x6b5a3e),cGrama=new THREE.Color(0x56803a),cGrama2=new THREE.Color(0x3b6427),cSeca=new THREE.Color(0x8a8a4a),cRocha=new THREE.Color(0x787068),cRocha2=new THREE.Color(0x5d5852),cFundo=new THREE.Color(0x2e2a20);const _c=new THREE.Color();
-const PAL=REGIOES.map(r=>({grama:new THREE.Color(r.grama),grama2:new THREE.Color(r.grama2),seca:new THREE.Color(r.seca),rocha:new THREE.Color(r.rocha),rocha2:new THREE.Color(r.rocha2),areia:new THREE.Color(r.areia),top:new THREE.Color(r.top),hor:new THREE.Color(r.hor),sol:new THREE.Color(r.sol),solI:r.solI,morro:r.morro}));
+const PAL=REGIOES.map(r=>({grama:new THREE.Color(r.grama),grama2:new THREE.Color(r.grama2),seca:new THREE.Color(r.seca),rocha:new THREE.Color(r.rocha),rocha2:new THREE.Color(r.rocha2),areia:new THREE.Color(r.areia),top:new THREE.Color(r.top),hor:new THREE.Color(r.hor),sol:new THREE.Color(r.sol),solI:r.solI,morro:r.morro,fogN:r.fogN,fogF:r.fogF,hemiC:new THREE.Color(r.hemiC),hemiG:new THREE.Color(r.hemiG),hemiI:r.hemiI,expo:r.expo,aguaR:new THREE.Color(r.aguaR),aguaF:new THREE.Color(r.aguaF),tinta:new THREE.Color(r.tinta),tintaK:r.tintaK,clima:r.clima,estrelas:r.estrelas,nuvemC:new THREE.Color(r.nuvemC),nuvemO:r.nuvemO}));
 const blocos=[];
 // vegetação fotográfica: planos cruzados instanciados (imagens recortadas em window.VEG)
 const ZERO0=new THREE.Matrix4().makeScale(0,0,0);
 const VDEF={
- pinheiro:{h:26,asp:0.462,n:70,w:[0.9,0.5,0.8,0.3]},
- pinheiro2:{h:15,asp:0.417,n:60,w:[0.9,0.6,0.9,0.4]},
- redonda:{h:17,asp:0.765,n:60,w:[0.9,0.2,0.7,0.8]},
- mata:{h:30,asp:0.441,n:40,w:[0.15,0,0.2,1]},
- cerrado:{h:16,asp:0.506,n:40,w:[0,1,0.4,0]},
- arbusto:{h:4.6,asp:0.478,n:120,w:[1,0.7,1,1]},
- capim:{h:3.4,asp:0.482,n:160,w:[1,1,0.8,0.5]},
- junco:{h:4.2,asp:0.386,n:220,w:[1,1,1,1]},
- pedrao:{h:6.5,asp:0.657,n:40,w:[0.5,1,0.6,0.5]},
- pedrinhas:{h:2.2,asp:1.103,n:80,w:[1,1,1,1]}
+ pinheiro:{h:26,asp:0.462,n:70,w:[0.9,0.5,0.8,0.3,0.9,0.2,0,0.6,0.7,0,0.2]},
+ pinheiro2:{h:15,asp:0.417,n:60,w:[0.9,0.6,0.9,0.4,0.9,0.3,0,0.6,0.7,0.1,0.3]},
+ redonda:{h:17,asp:0.765,n:60,w:[0.9,0.2,0.7,0.8,0.1,0.9,0.05,0.5,0.5,0,0.4]},
+ mata:{h:30,asp:0.441,n:40,w:[0.15,0,0.2,1,0.1,0.9,0,0.3,0.4,0,0]},
+ cerrado:{h:16,asp:0.506,n:40,w:[0,1,0.4,0,0,0.3,0.7,0.1,0.1,0.2,0.1]},
+ arbusto:{h:4.6,asp:0.478,n:120,w:[1,0.7,1,1,0.6,0.9,0.6,0.8,0.8,0.5,0.7]},
+ capim:{h:3.4,asp:0.482,n:160,w:[1,1,0.8,0.5,0.3,1,0.7,0.8,0.7,0.2,0.6]},
+ junco:{h:4.2,asp:0.386,n:220,w:[1,1,1,1,0.5,1,0.3,1,1,0.2,0.6]},
+ pedrao:{h:6.5,asp:0.657,n:40,w:[0.5,1,0.6,0.5,1,0.3,1,0.6,0.7,1,0.5]},
+ pedrinhas:{h:2.2,asp:1.103,n:80,w:[1,1,1,1,1,0.6,1,1,1,1,1]}
 };
 function geoCruz(h,asp){const w=h*asp,P=[],U=[],N=[],I=[];let v=0;
   for(let p=0;p<3;p++){const a=p*Math.PI/3,c=Math.cos(a)*w/2,s=Math.sin(a)*w/2;
@@ -383,7 +402,7 @@ function montarBloco(b,z0){
       if(k==="pedrao"||k==="pedrinhas")tmpS.y*=0.85;
       tmpM.compose(tmpP,tmpQ,tmpS);m.setMatrixAt(idx,tmpM);
       if(so!==undefined){const wd=d.h*d.asp*tmpS.x*(k==='pedrao'?1.1:(k==='arbusto'?0.95:0.7));tmpQ.identity();tmpP.set(wx,y+0.18,wz);tmpS.set(wd,1,wd*0.85);tmpM.compose(tmpP,tmpQ,tmpS);sombrasVeg.setMatrixAt(so+idx,tmpM)}
-      const br=0.82+Math.random()*0.3;_c.setRGB(br,br,br).lerp(Rv.sol,0.18);m.setColorAt(idx,_c)}
+      const br=0.82+Math.random()*0.3;_c.setRGB(br,br,br).lerp(Rv.sol,0.18);if(Rv.tintaK>0)_c.lerp(Rv.tinta,Rv.tintaK);m.setColorAt(idx,_c)}
     m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   sombrasVeg.instanceMatrix.needsUpdate=true;
   for(let k=0;k<CASA_POR_BLOCO;k++){
@@ -419,6 +438,58 @@ function texNuvem(){const c=document.createElement("canvas");c.width=c.height=12
 const tNuvem=texNuvem(),nuvens=[];
 for(let i=0;i<14;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tNuvem,transparent:true,depthWrite:false,opacity:0.85,fog:false}));
   sp.scale.set(120+Math.random()*90,50+Math.random()*30,1);sp.userData={ox:(Math.random()-0.5)*500,oz:-Math.random()*700,y:95+Math.random()*50};scene.add(sp);nuvens.push(sp)}
+
+/* ---------- clima por região: neve, chuva com raios, brasas; estrelas à noite ---------- */
+const CL={tipo:"",k:0,alvo:0,flash:0,eco:0,proxRaio:3,ex:1.05,op:0.85};
+const CL_N=600,clP=new Float32Array(CL_N*3),clV=new Float32Array(CL_N*3);
+for(let i=0;i<CL_N;i++){clV[i*3]=Math.random();clV[i*3+1]=0.6+Math.random()*0.8;clV[i*3+2]=Math.random()*6.28}
+const clGeo=new THREE.BufferGeometry();clGeo.setAttribute("position",new THREE.BufferAttribute(clP,3));
+const clMat=new THREE.PointsMaterial({size:0.6,map:texParticula(),transparent:true,depthWrite:false,opacity:0,color:0xffffff,fog:false});
+const clPts=new THREE.Points(clGeo,clMat);clPts.frustumCulled=false;clPts.visible=false;scene.add(clPts);
+const CH_N=420,chH=new Float32Array(CH_N*3),chP=new Float32Array(CH_N*6);
+const chGeo=new THREE.BufferGeometry();chGeo.setAttribute("position",new THREE.BufferAttribute(chP,3));
+const chMat=new THREE.LineBasicMaterial({color:0xb4c8dc,transparent:true,opacity:0,depthWrite:false,fog:false});
+const chLin=new THREE.LineSegments(chGeo,chMat);chLin.frustumCulled=false;chLin.visible=false;scene.add(chLin);
+const _wrap=(v,min,span)=>min+(((v-min)%span)+span)%span;
+function climaSemear(){const c=camera.position;
+  for(let i=0;i<CL_N;i++){clP[i*3]=c.x+(Math.random()-0.5)*90;clP[i*3+1]=Math.random()*40;clP[i*3+2]=c.z-98+Math.random()*112}
+  for(let i=0;i<CH_N;i++){chH[i*3]=c.x+(Math.random()-0.5)*90;chH[i*3+1]=Math.random()*40;chH[i*3+2]=c.z-98+Math.random()*112}}
+const estrelas=(()=>{const n=650,a=new Float32Array(n*3);for(let i=0;i<n;i++){const y=0.07+Math.random()*0.93,r=Math.sqrt(1-y*y),v=Math.random()*6.2832;a[i*3]=Math.cos(v)*r*760;a[i*3+1]=y*760;a[i*3+2]=Math.sin(v)*r*760}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(a,3));
+  const p=new THREE.Points(g,new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false}));p.frustumCulled=false;p.visible=false;scene.add(p);return p})();
+function atualizarClima(dt,R){
+  const c=camera.position,tipo=R.clima||"",k=1-Math.exp(-1.2*dt);
+  if(tipo!==CL.tipo){CL.alvo=0;if(CL.k<0.03){CL.tipo=tipo;climaSemear();
+      if(tipo==="neve"){clMat.color.set(0xffffff);clMat.size=1.05;clMat.blending=THREE.NormalBlending}
+      else if(tipo==="brasa"){clMat.color.set(0xff9a48);clMat.size=0.55;clMat.blending=THREE.AdditiveBlending}
+      clMat.needsUpdate=true}}
+  else CL.alvo=tipo?1:0;
+  CL.k+=(CL.alvo-CL.k)*k;
+  const on=CL.k>0.02&&!!CL.tipo,chuva=CL.tipo==="chuva";
+  clPts.visible=on&&!chuva;chLin.visible=on&&chuva;
+  if(on){
+    if(chuva){chMat.opacity=CL.k*0.5;
+      for(let i=0;i<CH_N;i++){const o=i*3;let x=chH[o]-7*dt,y=chH[o+1]-58*dt,z=chH[o+2]+10*dt;
+        x=_wrap(x,c.x-45,90);y=_wrap(y,0,40);z=_wrap(z,c.z-98,112);chH[o]=x;chH[o+1]=y;chH[o+2]=z;
+        const q=i*6;chP[q]=x;chP[q+1]=y;chP[q+2]=z;chP[q+3]=x+0.12;chP[q+4]=y+1.7;chP[q+5]=z-0.2}
+      chGeo.attributes.position.needsUpdate=true}
+    else{const brasa=CL.tipo==="brasa";clMat.opacity=CL.k*(brasa?0.95:0.9);
+      for(let i=0;i<CL_N;i++){const o=i*3,fx=clV[o],fy=clV[o+1],ph=clV[o+2];
+        let x=clP[o]+Math.sin(tempo*0.9+ph)*(brasa?2.2:1.4)*dt+(brasa?1.5:0.6)*dt,y=clP[o+1]+(brasa?(1.4+fy*3):-(2.2+fy*2.6))*dt,z=clP[o+2]+Math.cos(tempo*0.7+ph)*0.8*dt;
+        clP[o]=_wrap(x,c.x-45,90);clP[o+1]=_wrap(y,0,40);clP[o+2]=_wrap(z,c.z-98,112)}
+      clGeo.attributes.position.needsUpdate=true}
+  }
+  // raios (tempestade): clarão duplo na luz geral
+  if(chuva&&CL.k>0.5){CL.proxRaio-=dt;if(CL.proxRaio<=0){CL.flash=1;CL.eco=0.16;CL.proxRaio=3+Math.random()*6}}
+  if(CL.eco>0){CL.eco-=dt;if(CL.eco<=0)CL.flash=Math.max(CL.flash,0.85)}
+  CL.flash=Math.max(0,CL.flash-dt*4.2);
+  CL.ex+=(R.expo-CL.ex)*k;renderer.toneMappingExposure=CL.ex+CL.flash*1.1;
+  hemi.color.lerp(R.hemiC,k);hemi.groundColor.lerp(R.hemiG,k);hemi.intensity=lerp(hemi.intensity,R.hemiI,k)+CL.flash*0.05;
+  scene.fog.near+=(R.fogN-scene.fog.near)*k;scene.fog.far+=(R.fogF-scene.fog.far)*k;
+  aguaU.raso.value.lerp(R.aguaR,k);aguaU.fundo.value.lerp(R.aguaF,k);
+  CL.op=lerp(CL.op,R.nuvemO,k);nuvens.forEach(n=>{n.material.color.lerp(R.nuvemC,k);n.material.opacity=CL.op});
+  const ae=estrelas.material;ae.opacity=lerp(ae.opacity,R.estrelas?0.95:0,k);estrelas.visible=ae.opacity>0.02;estrelas.position.copy(ceu.position);
+}
 
 /* ================= MODELOS ================= */
 const matMetal=new THREE.MeshStandardMaterial({color:0x8c96a0,metalness:0.75,roughness:0.32});
@@ -1462,7 +1533,7 @@ function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em sem
     fim:()=>{
       pz=z0;px=cx(pz);ofs=0;alvoX=0;camIni=false;vel=0;
       blocos.forEach((b,i)=>montarBloco(b,pz+130-i*BLOCO+BLOCO*0.5+160));
-      estado="pronto";$("iniciarFase").classList.add("on");$("faseTxt").textContent="FASE "+(k+1)+" · "+REGIOES[k%REGIOES.length].nome}};
+      estado="pronto";$("iniciarFase").classList.add("on");$("faseTxt").textContent="FASE "+(k+1)+" · "+REGIOES[regDeFase(k)].nome}};
   // ensaio: roda a mesma física sem desenhar e escolhe a menor rampa de subida (10°–24°) que mantém ≥ 12 m de folga sobre o terreno (asas incluídas)
   for(let gs=10;gs<=24;gs++){
     const t=Object.assign({},cena,{gSub:gs*Math.PI/180,pular:false});let mn=1e9;
@@ -1820,8 +1891,8 @@ function passo(dt){
   sol.position.set(px+55,62,pz-110);sol.target.position.set(px,0,pz-30);
   ceu.position.set(px,0,pz);
   {const R=PAL[regiaoDe(pz)],k=1-Math.exp(-0.8*dt);const u=ceu.material.uniforms;u.top.value.lerp(R.top,k);u.hor.value.lerp(R.hor,k);
-   scene.fog.color.copy(u.hor.value);aguaU.ceuTop.value.copy(u.top.value);aguaU.ceuHor.value.copy(u.hor.value);sol.color.lerp(R.sol,k);sol.intensity=lerp(sol.intensity,R.solI,k);
-   {const kf=estado==="menu"?0:faseAtual;const pf=Math.min(FASES[kf]-1,Math.max(1,secDe(pz)-FASE_INI[kf]+1));$("regiao").textContent="Fase "+(kf+1)+"/10 · "+REGIOES[kf%REGIOES.length].nome+" · Ponte "+pf+"/"+(FASES[kf]-1)}}
+   scene.fog.color.copy(u.hor.value);aguaU.ceuTop.value.copy(u.top.value);aguaU.ceuHor.value.copy(u.hor.value);sol.color.lerp(R.sol,k);sol.intensity=lerp(sol.intensity,R.solI,k);atualizarClima(dt,R);
+   {const kf=estado==="menu"?0:faseAtual;const pf=Math.min(FASES[kf]-1,Math.max(1,secDe(pz)-FASE_INI[kf]+1));$("regiao").textContent="Fase "+(kf+1)+"/"+FASES.length+" · "+REGIOES[regDeFase(kf)].nome+" · Ponte "+pf+"/"+(FASES[kf]-1)}}
   nuvens.forEach(n=>{let z=n.userData.oz+((pz*0.15)%700);n.position.set(px+n.userData.ox,n.userData.y,pz+((n.userData.oz-pz*0.85)%700+700)%700-650)});
   // câmera
   if(auto){if(cabine&&cena&&(cena.tipo==="pouso"||cena.tipo==="decolagem")&&!cena.explodiu){   // cabine nas cenas automáticas: olho do piloto no avião, acompanhando atitude, rente ao chão
