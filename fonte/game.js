@@ -55,9 +55,10 @@ function baseDados(k){if(_BD[k])return _BD[k];
   const bx=cx(zb)+lado*(off+48);
   let s=0,n=0;for(let u=BX0;u<=BX1;u+=6)for(let z=zb-BZ;z<=zb+BZ;z+=12){s+=altura0(bx+lado*u,z);n++}
   const hb=clamp(s/n+2,8,30);
-  return(_BD[k]={bz,zb,bx,lado,hb})}
+  const Lr=clamp(Math.sqrt(6*Math.abs(bx-cx(zb+960))*46/0.10),440,620);   // comprimento da curva de aproximação: quanto maior o desvio lateral, mais longa (a curva nunca exige mais que ~5,7°/s)
+  return(_BD[k]={bz,zb,bx,lado,hb,Lr})}
 let _wBase=0;
-function xAprox(B,z){const u=clamp((z-(B.zb+520))/440,0,1);return lerp(B.bx,cx(z),u*u*(3-2*u))}   // eixo do corredor de aproximação: do rio até o eixo da pista
+function xAprox(B,z){const u=clamp((z-(B.zb+960-B.Lr))/B.Lr,0,1);return lerp(B.bx,cx(z),u*u*(3-2*u))}   // eixo do corredor de aproximação: do rio até o eixo da pista
 function planalto(x,z,h0){let h=planaltoBase(x,z,h0);
   for(let k=0;k<=FASES.length;k++){const zb=-FASE_INI[k]*PONTE_CADA-240;const dz=z-zb;if(dz<150||dz>1060)continue;
     const B=baseDados(k),dl=Math.abs(x-xAprox(B,z));if(dl>95)continue;let w=suave(95,40,dl);   // corredor: o terreno não passa de uma rampa de 1,7° acima da pista (bem abaixo da rampa de planeio de 3,5°)
@@ -1090,8 +1091,136 @@ function texPista(){const c=document.createElement("canvas");c.width=128;c.heigh
 function texChevron(){const c=document.createElement("canvas");c.width=128;c.height=128;const g=c.getContext("2d");g.strokeStyle="#f2c230";g.lineWidth=9;
   for(let y=-20;y<160;y+=42){g.beginPath();g.moveTo(8,y);g.lineTo(64,y+40);g.lineTo(120,y);g.stroke()}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 let _texPista=null,_texChev=null;const radaresBase=[];
+/* ---------- variedade dos aeroportos: cada base tem tema próprio (hangar, zona de apoio, combustível e árvores) ---------- */
+const TEMAS=[
+  {nome:"Alfa",hg:"arco",cor:0xe4e8ec,zA:"galpoes",comb:"cil2",arv:"pinho",fila:[20,34,48]},
+  {nome:"Blindados",hg:"ret",cor:0x98a67f,zA:"blindados",comb:"cil4",arv:"pinho",fila:[24,40]},
+  {nome:"Litoral",hg:"serra",cor:0xd3e2ea,zA:"esporte",comb:"esf3",arv:"palmeira",fila:[20,36,52]},
+  {nome:"Logística",hg:"ret",cor:0xb7b7ae,zA:"conteineres",comb:"cil1",arv:"redonda",fila:[28,44]},
+  {nome:"Administração",hg:"arco",cor:0xcaa68d,zA:"admin",comb:"esf2",arv:"cipreste",fila:[22,38,54]},
+  {nome:"Acampamento",hg:"gable",cor:0xa9b595,zA:"acampamento",comb:"cil3",arv:"seca",fila:[26,42]}];
+function temaBase(k){const T=k===0?TEMAS[0]:TEMAS[1+((k-1)%5)];const v=k===0?0:((k-1)/5)|0;   // 2ª volta pelos temas: outra cor de hangar e as filas trocadas
+  return{...T,k,v,cor:[T.cor,0xe8d9b0,0xb9cfe0][v%3],fila:v?T.fila.map(u=>u+4):T.fila}}
+function texQuadra(){const w=240,h=448,c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");
+  g.fillStyle="#3f8f5a";g.fillRect(0,0,w,h);g.fillStyle="#2f6fb5";g.fillRect(16,16,w-32,h-32);g.strokeStyle="#f4f4f0";g.lineWidth=4;g.strokeRect(16,16,w-32,h-32);
+  g.beginPath();g.moveTo(16,h/2);g.lineTo(w-16,h/2);g.stroke();g.beginPath();g.arc(w/2,h/2,34,0,7);g.stroke();
+  for(const s of[0,1]){g.save();if(s){g.translate(w,h);g.rotate(Math.PI)}g.strokeRect(w/2-48,16,96,100);g.beginPath();g.arc(w/2,116,34,0,Math.PI);g.stroke();g.beginPath();g.arc(w/2,16,150,0.62,Math.PI-0.62);g.stroke();g.restore()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function texCampo(){const w=192,h=352,c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");
+  for(let i=0;i<11;i++){g.fillStyle=i%2?"#4c9a45":"#448f3e";g.fillRect(0,i*h/11,w,h/11+1)}
+  g.strokeStyle="#f4f4f0";g.lineWidth=3;g.strokeRect(10,10,w-20,h-20);g.beginPath();g.moveTo(10,h/2);g.lineTo(w-10,h/2);g.stroke();g.beginPath();g.arc(w/2,h/2,26,0,7);g.stroke();
+  for(const s of[0,1]){g.save();if(s){g.translate(w,h);g.rotate(Math.PI)}g.strokeRect(w/2-44,10,88,44);g.strokeRect(w/2-20,10,40,16);g.restore()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+let _texQuadra=null,_texCampo=null;const MT={};
+function matsTema(){if(MT.ok)return MT;const S=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r||0.8,metalness:m||0});
+  Object.assign(MT,{ok:1,marrom:S(0x5b4330,0.95),verdeEsc:S(0x2f5a2c,0.9),verde:S(0x4a7d36,0.9),verdeClaro:S(0x6a9a45,0.9),seco:S(0x8c7d4a,0.95),palma:S(0x3f7a30,0.9),
+    cont:[S(0xb5372b,0.6,0.3),S(0x2e5f9e,0.6,0.3),S(0x3f7d4a,0.6,0.3),S(0xd8a52e,0.6,0.3),S(0xdedede,0.6,0.3)],
+    tenda:S(0x75794f,1),tendaB:S(0x8a8566,1),asfaltoEsc:S(0x3a3d40,0.95),predio:S(0xe6e1d3,0.85),arquib:S(0xa7a79f,0.9),
+    carros:[0xc0392b,0x2c6fbb,0xe8e8e8,0x222222,0xd4a017,0x6b7b8c].map(c=>S(c,0.5,0.4)),tela:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7})});return MT}
+const _arvGeo={};
+function arvoresBase(g,tipo,pts){const X=matsTema();if(!pts.length)return;
+  const parte=(geo,mat)=>({geo,mat});let P;
+  if(!_arvGeo[tipo]){const gm=(geo,y)=>{geo.translate(0,y,0);return geo};
+    if(tipo==="pinho")P=[parte(gm(new THREE.CylinderGeometry(0.25,0.33,1.8,6),0.9),X.marrom),parte(gm(new THREE.ConeGeometry(2.3,4.6,8),3.9),X.verdeEsc),parte(gm(new THREE.ConeGeometry(1.7,3.8,8),6.1),X.verdeEsc)];
+    else if(tipo==="redonda")P=[parte(gm(new THREE.CylinderGeometry(0.3,0.42,2.8,6),1.4),X.marrom),parte(gm(new THREE.IcosahedronGeometry(2.6,0),4.4),X.verde),parte(gm(new THREE.IcosahedronGeometry(1.8,0),6.2),X.verdeClaro)];
+    else if(tipo==="cipreste")P=[parte(gm(new THREE.CylinderGeometry(0.2,0.3,1.2,6),0.6),X.marrom),parte(gm(new THREE.ConeGeometry(1.25,10,8),6.2),X.verdeEsc)];
+    else if(tipo==="seca")P=[parte(gm(new THREE.CylinderGeometry(0.2,0.34,4.2,5),2.1),X.marrom),parte(gm(new THREE.IcosahedronGeometry(1.5,0),4.6),X.seco),parte(gm(new THREE.IcosahedronGeometry(1.1,0),3.3),X.seco)];
+    else{P=[parte(gm(new THREE.CylinderGeometry(0.2,0.34,7.4,6),3.7),X.marrom)];   // palmeira: tronco + 5 folhas caídas
+      for(let k=0;k<5;k++){const f=new THREE.ConeGeometry(0.55,3.8,4);f.rotateZ(-Math.PI/2-0.45);f.translate(1.7,0,0);f.rotateY(k*1.2566);f.translate(0,7.3,0);P.push(parte(f,X.palma))}}
+    _arvGeo[tipo]=P}
+  P=_arvGeo[tipo];const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),sc=new THREE.Vector3();
+  for(const pt of P){const im=new THREE.InstancedMesh(pt.geo,pt.mat,pts.length);im.frustumCulled=false;
+    pts.forEach((a,i)=>{e.set(0,a[2]||0,0);q.setFromEuler(e);const s=a[3]||1;p.set(a[0],0,a[1]);sc.set(s,s,s);m.compose(p,q,sc);im.setMatrixAt(i,m)});g.add(im)}}
+function pontosArvores(B,T){const pts=[],r=(i)=>((Math.sin(i*91.7+B.k*13.1)*43758.5)%1+1)%1;let i=0;
+  for(let z=-150;z<=150;z+=17){i++;if(Math.abs(z-140)<10||Math.abs(z+128)<12)continue;pts.push([70.6+r(i)*1.6,z+r(i+7)*6,r(i+3)*6.28,0.85+r(i+5)*0.5])}
+  for(let z=-105;z<=100;z+=19){i++;pts.push([-14.6-r(i)*0.8,z+r(i+7)*6,r(i+3)*6.28,0.8+r(i+5)*0.5])}
+  for(let u=-6;u<=66;u+=18){i++;pts.push([u+r(i)*5,-172+r(i+4)*2,r(i+3)*6.28,0.8+r(i+5)*0.5])}
+  if(T.arv==="palmeira"||T.arv==="redonda")for(let z=-20;z<=20;z+=20)pts.push([40+r(z),z+60+r(z+5)*5,r(z+3)*6.28,1]);   // grupinho perto da torre
+  return pts}
+
+/* hangares alternativos (a porta fica sempre em u0, voltada para a pista, como no hangar em arco) */
+function hangarTema(C,tipo,u0,z,r,len,num,MH){const {add,M,legivel}=C;
+  const he=tipo==="ret"?r*1.15:r*0.85,hr=r*1.3;
+  for(const sz of[-1,1])add(new THREE.BoxGeometry(len,he,0.4),MH,u0+len/2,he/2,z+sz*r);   // paredes laterais
+  add(new THREE.BoxGeometry(0.4,he,2*r),MH,u0+len,he/2,z);                                 // fundo
+  const piso=add(new THREE.PlaneGeometry(len,2*r),M.escuro,u0+len/2,0.03,z,{rx:-Math.PI/2,semSombra:1});
+  if(tipo==="ret"){add(new THREE.BoxGeometry(len+0.8,0.5,2*r+0.8),M.telhado,u0+len/2,he+0.25,z);add(new THREE.BoxGeometry(0.6,0.6,2*r+0.8),M.amarelo,u0-0.1,he-0.2,z,{semSombra:1})}
+  else if(tipo==="gable"){const th=Math.atan((hr-he)/r),sl=Math.hypot(r,hr-he);
+    for(const sz of[-1,1])add(new THREE.BoxGeometry(len+0.8,0.3,sl+0.6),M.telhado,u0+len/2,(he+hr)/2+0.1,z+sz*r/2,{rx:sz*th});
+    const sh=new THREE.Shape();sh.moveTo(-r,he);sh.lineTo(r,he);sh.lineTo(0,hr);const tri=new THREE.ShapeGeometry(sh);add(tri,MH,u0+len,0,z,{ry:Math.PI/2});add(tri,MH,u0,0,z,{ry:Math.PI/2,semSombra:1})}
+  else{const w=2*r/3,rise=3.4,th=Math.atan(rise/w),sl=Math.hypot(w,rise);   // dente de serra com vidro
+    add(new THREE.BoxGeometry(len+0.8,0.3,2*r+0.8),M.telhado,u0+len/2,he+0.1,z,{semSombra:1});
+    for(let i=0;i<3;i++){const zc=z-r+w*(i+0.5);add(new THREE.BoxGeometry(len+0.8,0.3,sl),M.telhado,u0+len/2,he+rise/2+0.15,zc,{rx:-th});add(new THREE.BoxGeometry(len+0.6,rise,0.12),M.vidro,u0+len/2,he+rise/2+0.1,zc+w/2,{semSombra:1})}}
+  for(const sz of[-1,1]){add(new THREE.BoxGeometry(6,3.4,4),M.parede,u0+len*0.62,1.7,z+sz*(r+2.1));add(new THREE.BoxGeometry(6.4,0.25,4.4),M.telhado,u0+len*0.62,3.5,z+sz*(r+2.1));
+    add(new THREE.BoxGeometry(4.5,0.7,0.05),M.vidro,u0+len*0.62,2.1,z+sz*(r+4.12),{semSombra:1})}
+  const placa=add(new THREE.PlaneGeometry(3.2,1.8),new THREE.MeshBasicMaterial({map:texTexto(String(num),128,72,"#111","#ffc53d")}),u0-0.15,he*0.78,z,{ry:-Math.PI/2,semSombra:1});legivel(placa);
+  for(let k=1;k<4;k++)add(new THREE.SphereGeometry(0.18,6,4),M.luzB,u0+len*k/4,he*0.94,z,{semSombra:1})}
+
+/* tanque de guerra, quadra, campo, contêineres, tendas etc. */
+function modulosTema(C){const {g,add,chao,sombra,M}=C,X=matsTema();
+  const grupo=(u,z,ry)=>{const c=new THREE.Group();c.position.set(u,0,z);c.rotation.y=ry||0;g.add(c);return c};
+  const sombrear=c=>c.traverse(m=>{if(m.isMesh)sombra.push(m)});
+  const tanque=(u,z,ry,mat)=>{const c=grupo(u,z,ry),o={pai:c};
+    add(new THREE.BoxGeometry(3.2,1.0,6.0),mat,0,1.2,0,o);add(new THREE.BoxGeometry(3.2,0.55,1.6),mat,0,1.05,-3.35,{pai:c,rx:0.55});   // casco e proa inclinada
+    for(const sx of[-1,1]){add(new THREE.BoxGeometry(0.95,1.2,7.0),M.escuro,sx*1.95,0.72,0,o);add(new THREE.BoxGeometry(1.15,0.14,7.2),mat,sx*1.95,1.42,0,o);
+      for(let k=-3;k<=3;k+=1.5)add(new THREE.CylinderGeometry(0.46,0.46,0.12,10),M.aco,sx*2.45,0.62,k,{pai:c,rz:Math.PI/2})}
+    add(new THREE.CylinderGeometry(1.3,1.6,0.9,8),mat,0,2.15,0.5,o);add(new THREE.BoxGeometry(1.1,0.75,0.9),mat,0,2.2,-0.9,o);
+    add(new THREE.CylinderGeometry(0.12,0.16,4.6,8),M.aco,0,2.25,-3.2,{pai:c,rx:Math.PI/2});add(new THREE.CylinderGeometry(0.3,0.3,0.7,8),M.escuro,0,1.35,-1.5,{pai:c,rx:Math.PI/2});
+    add(new THREE.CylinderGeometry(0.38,0.38,0.2,8),M.escuro,0.55,2.7,1.0,o);add(new THREE.CylinderGeometry(0.05,0.05,0.9,6),M.aco,-0.5,2.9,0.9,{pai:c,rx:Math.PI/2});sombrear(c)};
+  const tendaMil=(u,z,ry,mat)=>{const c=grupo(u,z,ry),o={pai:c},a=Math.atan2(2.0,1.9),sl=Math.hypot(1.9,2.0);
+    add(new THREE.BoxGeometry(sl,0.08,6),mat,-0.95,1.0,0,{pai:c,rz:a});add(new THREE.BoxGeometry(sl,0.08,6),mat,0.95,1.0,0,{pai:c,rz:-a});
+    const sh=new THREE.Shape();sh.moveTo(-1.9,0);sh.lineTo(1.9,0);sh.lineTo(0,2.0);const tri=new THREE.ShapeGeometry(sh);const tm=new THREE.MeshStandardMaterial({color:0x4d5035,roughness:1,side:THREE.DoubleSide});
+    add(tri,tm,0,0,-3,{pai:c});add(tri,tm,0,0,3,{pai:c});sombrear(c)};
+  const bunker=(u,z,ry)=>{const c=grupo(u,z,ry),o={pai:c};add(new THREE.BoxGeometry(7,2.4,5),M.acost,0,1.2,0,o);add(new THREE.BoxGeometry(7.6,0.5,5.6),M.acost,0,2.5,0,o);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(4.2,12,6,0,Math.PI*2,0,1.2),X.verde);m.scale.set(1.15,0.55,0.95);m.position.set(0,2.6,0);c.add(m);add(new THREE.BoxGeometry(2.4,1.6,0.2),M.escuro,0,0.9,2.55,o);sombrear(c)};
+  const antena=(u,z)=>{const c=grupo(u,z,0),o={pai:c};for(const [a,b] of[[-1,-1],[1,-1],[1,1],[-1,1]])add(new THREE.BoxGeometry(0.2,28,0.2),M.aco,a*1.2,14,b*1.2,{pai:c,rx:b*0.02,rz:-a*0.02});
+    for(let y=3;y<27;y+=4.5)add(new THREE.BoxGeometry(2.6,0.1,2.6),M.aco,0,y,0,o);add(new THREE.CylinderGeometry(0.06,0.06,6),M.aco,0,31,0,o);
+    add(new THREE.SphereGeometry(0.3,8,6),new THREE.MeshBasicMaterial({color:0xff2020}),0,34.2,0,{pai:c,semSombra:1});sombrear(c)};
+  const container=(u,z,y,i,ry)=>{const m=add(new THREE.BoxGeometry(2.5,2.6,6.1),X.cont[i%5],u,y,z,{ry:ry||0});return m};
+  const quadra=(u,z)=>{if(!_texQuadra)_texQuadra=texQuadra();
+    chao(15,28,new THREE.MeshStandardMaterial({map:_texQuadra,roughness:0.85}),u,z,0.06).renderOrder=1;
+    for(const sz of[-1,1]){const zz=z+sz*13.2;add(new THREE.CylinderGeometry(0.1,0.1,3.4,6),M.aco,u,1.7,zz+sz*0.9);add(new THREE.BoxGeometry(1.8,1.05,0.07),M.branco,u,3.25,zz+sz*0.2,{semSombra:1});
+      add(new THREE.TorusGeometry(0.23,0.025,5,14),M.verm,u,2.95,zz-sz*0.3,{rx:Math.PI/2,semSombra:1})}
+    for(let i=0;i<3;i++)add(new THREE.BoxGeometry(2.0,0.6+i*0.6,16),X.arquib,u+10.5+i*1.6,(0.6+i*0.6)/2,z)};   // arquibancada
+  const campo=(u,z)=>{if(!_texCampo)_texCampo=texCampo();
+    chao(24,44,new THREE.MeshStandardMaterial({map:_texCampo,roughness:0.95}),u,z,0.05).renderOrder=1;
+    for(const sz of[-1,1]){const zz=z+sz*22;for(const sx of[-1,1])add(new THREE.CylinderGeometry(0.07,0.07,2.4,6),M.branco,u+sx*3.6,1.2,zz,{semSombra:1});add(new THREE.CylinderGeometry(0.07,0.07,7.2,6),M.branco,u,2.4,zz,{rz:Math.PI/2,semSombra:1})}};
+  const carro=(u,z,ry,mat)=>{const c=grupo(u,z,ry),o={pai:c};add(new THREE.BoxGeometry(1.8,0.65,4.1),mat,0,0.75,0,o);add(new THREE.BoxGeometry(1.6,0.55,2.1),M.vidro,0,1.3,-0.15,o);
+    for(const sx of[-0.9,0.9])for(const sz of[-1.3,1.3])add(new THREE.CylinderGeometry(0.34,0.34,0.25,8),M.pneu,sx,0.34,sz,{pai:c,rz:Math.PI/2});sombrear(c)};
+  return{tanque,tendaMil,bunker,antena,container,quadra,campo,carro,grupo,sombrear}}
+
+function zonaTema(C,T){const {add,chao,M,g}=C,X=matsTema(),Z=modulosTema(C);
+  if(T.zA==="blindados"){for(const u of[53,64])for(let z=30;z<=100;z+=14)Z.tanque(u,z,0,(u+z)%28<14?M.oliva:M.oliva2);
+    for(let z=36;z<=96;z+=30)add(new THREE.BoxGeometry(0.3,0.1,76),M.escuro,58.5,0.05,66,{semSombra:1});   // faixa de pátio entre as filas
+    add(new THREE.BoxGeometry(18,0.1,86),M.taxi,58.5,0.03,65,{semSombra:1}).receiveShadow=true}
+  else if(T.zA==="esporte"){Z.quadra(57,38);Z.campo(58.5,96)}
+  else if(T.zA==="conteineres"){let n=0;for(const u of[51.5,54.5,62.5,65.5])for(let z=28;z<=92;z+=6.5){const alt=1+(((n*7+u)|0)%3);n++;for(let a=0;a<alt;a++)Z.container(u,z,1.3+a*2.6,n+a)}
+    for(const z of[56,70]){for(const u of[48,69])add(new THREE.BoxGeometry(0.7,12.5,0.7),M.aco,u,6.25,z);add(new THREE.BoxGeometry(22,0.9,1.3),M.verm,58.5,12.6,z)}
+    for(const z of[108,121]){add(new THREE.CylinderGeometry(3.2,3.2,14,16),M.branco,60,7,z);add(new THREE.ConeGeometry(3.3,2.2,16),M.aco,60,15.1,z);add(new THREE.CylinderGeometry(3.25,3.25,0.8,16),M.verm,60,4,z)}}
+  else if(T.zA==="admin"){add(new THREE.BoxGeometry(11,7.5,22),X.predio,57,3.75,40);add(new THREE.BoxGeometry(11.6,0.5,22.6),M.telhado,57,7.75,40);
+    for(const sy of[2.2,5.2])add(new THREE.BoxGeometry(0.06,1.3,19),M.vidro,51.45,sy,40,{semSombra:1});
+    chao(24,42,X.asfaltoEsc,59,89,0.04).receiveShadow=true;let i=0;
+    for(const u of[50,54,64,68])for(let z=72;z<=106;z+=5.5){Z.carro(u,z,u<58?0:Math.PI,X.carros[(i++)%6])}
+    for(let z=70;z<=108;z+=3.2)chao(0.15,2.2,M.branco,59,z,0.06);Z.quadra(57,130)}
+  else if(T.zA==="acampamento"){for(const u of[51,63])for(let z=30;z<=90;z+=10)Z.tendaMil(u,z,0,(u+z)%20<10?X.tenda:X.tendaB);
+    Z.bunker(57,108,0);Z.bunker(66,118,0.4);Z.antena(69,46);
+    for(let z=26;z<=96;z+=7)add(new THREE.CylinderGeometry(0.1,0.1,1.2,5),M.marrom||M.aco,57,0.6,z,{semSombra:1});
+    add(new THREE.CylinderGeometry(1,1,0.5,10),M.verm,56,0.25,60)}   // fogueira
+  else if(T.zA==="galpoes"){}}   // base 1: galpões originais
+
+function combustivelTema(C,T){const {add,M}=C;
+  const cil=(u,z,r,h)=>{add(new THREE.CylinderGeometry(r,r,h,20),M.branco,u,h/2,z);add(new THREE.CylinderGeometry(r+0.05,r+0.05,0.8,20),M.verm,u,h*0.72,z);add(new THREE.SphereGeometry(r,20,6,0,Math.PI*2,0,0.4),M.branco,u,h+r*0.2,z)};
+  const esf=(u,z,r)=>{add(new THREE.SphereGeometry(r,16,12),M.branco,u,r+1.8,z);for(let k=0;k<4;k++){const a=k*Math.PI/2+0.78;add(new THREE.CylinderGeometry(0.2,0.2,2.4,6),M.aco,u+Math.cos(a)*r*0.65,1.2,z+Math.sin(a)*r*0.65)}};
+  const hor=(u,z)=>{add(new THREE.CapsuleGeometry(2.2,9,4,12),M.branco,u,3.2,z,{rx:Math.PI/2});add(new THREE.BoxGeometry(0.5,2,6),M.aco,u,1,z-1)};
+  if(T.comb==="cil2"){cil(54,-165,4,6);cil(66,-165,4,6)}
+  else if(T.comb==="cil4"){for(const u of[58,68])for(const z of[-168,-154])cil(u,z,3,5)}
+  else if(T.comb==="esf3"){for(const u of[50,60,70])esf(u,-165,4.2)}
+  else if(T.comb==="cil1"){cil(60,-160,7,9)}
+  else if(T.comb==="esf2"){esf(55,-165,5);esf(67,-165,5)}
+  else if(T.comb==="cil3"){for(const u of[56,63,70])hor(u,-160)}}
+
 function construirBase(B){
-  const M=matsBase();const L=B.lado;
+  const M=matsBase();const L=B.lado;const T=temaBase(B.k);
   for(let i=radaresBase.length-1;i>=0;i--){const r=radaresBase[i];if(!(r.parent&&r.parent.parent))radaresBase.splice(i,1)}
   const g=new THREE.Group();g.position.set(B.bx,B.hb,B.zb);g.scale.x=L;   // coordenadas locais: u (para longe do rio), y, z
   const sombra=[];
@@ -1111,9 +1240,11 @@ function construirBase(B){
   for(const z of[-80,-45,-10]){for(let u=2;u<19;u+=3)chao(2,0.25,M.amarelo,u,z,0.06)}
   chao(0.3,140,M.amarelo,11,-60,0.06);
   // ---- hangares em arco ----
+  const MHc=matHangar.clone();MHc.color.setHex(T.cor);
   const hangar=(u0,z,r,len,num)=>{
-    const sh=new THREE.CylinderGeometry(r,r,len,36,1,true,0,Math.PI);sh.rotateZ(Math.PI/2);add(sh,matHangar,u0+len/2,0,z);
-    const fundo=new THREE.CircleGeometry(r,36,0,Math.PI);add(fundo,matHangar,u0+len,0,z,{ry:Math.PI/2});
+    if(T.hg!=="arco"){hangarTema({add,M,legivel},T.hg,u0,z,r,len,num,MHc);return}
+    const sh=new THREE.CylinderGeometry(r,r,len,36,1,true,0,Math.PI);sh.rotateZ(Math.PI/2);add(sh,MHc,u0+len/2,0,z);
+    const fundo=new THREE.CircleGeometry(r,36,0,Math.PI);add(fundo,MHc,u0+len,0,z,{ry:Math.PI/2});
     add(new THREE.CircleGeometry(r-0.15,36,0,Math.PI),M.escuro,u0+1.2,0.01,z,{ry:-Math.PI/2,semSombra:1});
     for(let k=0;k<=len;k+=len/5)add(new THREE.TorusGeometry(r+0.06,0.13,5,30,Math.PI),M.aco,u0+k,0,z,{ry:Math.PI/2});
     add(new THREE.TorusGeometry(r+0.1,0.3,6,30,Math.PI),M.amarelo,u0+0.05,0,z,{ry:Math.PI/2,semSombra:1});
@@ -1127,7 +1258,7 @@ function construirBase(B){
   // ---- aviões estacionados (fictícios) ----
   const aviaoParado=(u,z,ry,s)=>{const j=criarJato("parado");j.userData.chama.visible=false;const t=trem.clone();t.visible=true;j.add(t);j.position.set(u,1.45*(s||1),z);j.rotation.y=ry;j.scale.setScalar(s||1);g.add(j);j.traverse(o=>{if(o.isMesh)sombra.push(o)});return j};
   aviaoParado(13,-80,Math.PI/2,0.95);
-  for(const u of[20,34,48])aviaoParado(u,-122,0,0.95);
+  for(const u of T.fila)aviaoParado(u,-122,0,0.95);
   // ---- veículos ----
   const roda=new THREE.CylinderGeometry(0.5,0.5,0.4,10);roda.rotateZ(Math.PI/2);
   const caminhao=(u,z,ry,tipo)=>{const c=new THREE.Group();c.position.set(u,0,z);c.rotation.y=ry;g.add(c);
@@ -1151,7 +1282,8 @@ function construirBase(B){
     const tg=new THREE.CylinderGeometry(w*0.6,w*0.6,d+0.6,3,1,false);tg.rotateX(-Math.PI/2);const t=add(tg,M.telhado,u,h+w*0.114,z);t.scale.set(1,0.38,1);
     add(new THREE.BoxGeometry(0.1,h*0.7,d*0.35),M.escuro,u-w/2-0.05,h*0.35,z,{semSombra:1});
     for(const sz of[-1,1])for(let k=-2;k<=2;k++)add(new THREE.BoxGeometry(1.6,0.8,0.05),M.vidro,u+k*w/6,h*0.72,z+sz*(d/2+0.03),{semSombra:1})};
-  galpao(63,32,14,22,7);galpao(63,62,14,22,7);galpao(63,92,14,22,7);galpao(46,-150,12,16,6);
+  if(T.zA==="galpoes"){galpao(63,32,14,22,7);galpao(63,62,14,22,7);galpao(63,92,14,22,7)}galpao(46,-150,12,16,6);
+  {const C={g,add,chao,sombra,M,legivel};zonaTema(C,T);arvoresBase(g,T.arv,pontosArvores(B,T))}
   // ---- torre de controle ----
   {const tu=26,tz=40;add(new THREE.BoxGeometry(9,4,7),M.parede,tu+3,2,tz);add(new THREE.BoxGeometry(9.4,0.3,7.4),M.telhado,tu+3,4.1,tz);
    add(new THREE.BoxGeometry(8.8,1,0.05),M.vidro,tu+3,2.4,tz-3.52,{semSombra:1});
@@ -1176,7 +1308,7 @@ function construirBase(B){
    const rad=new THREE.Group();rad.position.set(ru,11.8,rz);g.add(rad);const pr=new THREE.SphereGeometry(3.4,18,8,0,Math.PI*2,0,0.75);pr.scale(1.5,0.55,1);
    add(pr,M.branco,0,1.2,0.6,{pai:rad,rx:-1.35});add(new THREE.CylinderGeometry(0.15,0.15,2.4),M.aco,0,0.6,0,{pai:rad});radaresBase.push(rad)}
   // ---- tanques de combustível ----
-  for(const [u,z] of[[54,-165],[66,-165]]){add(new THREE.CylinderGeometry(4,4,6,20),M.branco,u,3,z);add(new THREE.CylinderGeometry(4.05,4.05,0.8,20),M.verm,u,4.4,z);add(new THREE.SphereGeometry(4,20,6,0,Math.PI*2,0,0.4),M.branco,u,5.5,z)}
+  combustivelTema({add,M},T);
   // ---- heliponto ----
   {const hp=chao(16,16,new THREE.MeshStandardMaterial({map:texTexto("H",128,128,"#f2f2f2","#3d4a3a","bold 96px sans-serif"),roughness:0.9}),48,160,0.05);legivel(hp);
    const hl=criarHeli();hl.position.set(48,1.75,160);hl.rotation.y=0.6;hl.scale.setScalar(0.9);g.add(hl);hl.traverse(o=>{if(o.isMesh)sombra.push(o)})}
@@ -1237,7 +1369,7 @@ function iniciarPouso(){ // aproximação de ~900 m: curva suave até o eixo da 
   projs.forEach(p=>scene.remove(p.obj));projs=[];
   ents=ents.filter(e=>{if(e.t!=="ponte"){scene.remove(e.obj);return false}return true});
   const L=B.lado,hb=B.hb,zb=B.zb,bx=B.bx,YG=hb+1.5,R=Math.PI/180;
-  const zT=zb+185,zA=zb+520,zS=pz,px0=px;   // a rampa aponta para zb+185; o arredondamento faz tocar perto de zb+110
+  const zT=zb+185,zA=zb+960-B.Lr,zS=pz,px0=px;   // a rampa aponta para zb+185; o arredondamento faz tocar perto de zb+110
   const ss=u=>u*u*(3-2*u),gl=Math.tan(3.5*R);
   const xN=z=>xAprox(B,z);
   const yG=z=>YG+Math.max(0,z-zT)*gl;   // rampa de planeio
@@ -1258,8 +1390,10 @@ function fisicaPouso(c,dt){
   const R=Math.PI/180,G=c.G,cum=c.cum;
   if(c.fase==="voo"){
     const vAlvo=c.z>c.zA?46:40;c.v+=clamp(vAlvo-c.v,-3*dt,2*dt);
-    const xp=c.xN(c.z),xq=c.xN(c.z-20),psiP=Math.atan2(xq-xp,-20),et=c.x-xp;let e=psiP+clamp(Math.atan2(et,200),-0.4,0.4)-c.psi;e=Math.atan2(Math.sin(e),Math.cos(e));   // rumo da trajetória + correção proporcional ao desvio lateral
-    const w=clamp(e*1.2,-0.07,0.07);c.psi+=w*dt;c.w=lerp(c.w,w,1-Math.exp(-3*dt));c.roll=Math.atan(c.v*c.w/9.81);
+    const Dl2=Math.max(80,c.v*2.2),psiT=Math.atan2(c.xN(c.z-Dl2)-c.x,-Dl2);let e=psiT-c.psi;e=Math.atan2(Math.sin(e),Math.cos(e));   // persegue o ponto do eixo 2,2 s à frente
+    const w=clamp(e*1.8,-0.12,0.12);c.psi+=w*dt;
+    if(c.z<c.zA-20){const q=1-Math.exp(-0.7*dt);c.x+=(c.xN(c.z)-c.x)*q;c.psi+=Math.atan2(Math.sin(Math.PI-c.psi),Math.cos(Math.PI-c.psi))*q}   // reta final: trava no eixo da pista
+    c.w=lerp(c.w,w,1-Math.exp(-3*dt));c.roll=Math.atan(c.v*c.w/9.81);
     const h=c.y-c.YG;const Dl=c.v*4;let gc=c.z<c.zA+60?-3.5*R-Math.atan2(c.y-c.yG(c.z),c.v*2.5):Math.atan2(c.yG(c.z-Dl)-c.y,Dl);   // na final: segue a rampa de 3,5° corrigindo o desvio; antes: persegue o ponto 4 s à frente
     for(let d=60;d<=420;d+=60)gc=Math.max(gc,Math.atan2(Math.max(c.yC(c.z-d),ALT)-c.y,d));gc=clamp(gc,-6.5*R,11*R);   // segue a rampa olhando 5 s à frente e respeita o terreno até 420 m
     if(h<4&&c.z<c.zb+200)gc=h<1.5?-1.0*R:-1.7*R;      // arredondamento: afunda ~1 m/s no toque
@@ -1274,8 +1408,8 @@ function fisicaPouso(c,dt){
     c.s=Math.min(sEnd,c.s+c.v*dt);
     let i=1;while(i<G.length-1&&cum[i]<c.s)i++;
     const f=clamp((c.s-cum[i-1])/Math.max(cum[i]-cum[i-1],1e-6),0,1);
-    c.x=lerp(c.x,lerp(G[i-1].x,G[i].x,f),Math.min(1,dt*3));c.z=lerp(G[i-1].z,G[i].z,f);c.y=c.YG;
-    let dp=G[i].psi-G[i-1].psi;dp=Math.atan2(Math.sin(dp),Math.cos(dp));const pg=G[i-1].psi+dp*f;let dd=pg-c.psi;dd=Math.atan2(Math.sin(dd),Math.cos(dd));c.psi+=dd*Math.min(1,dt*6);
+    c.x=lerp(c.x,lerp(G[i-1].x,G[i].x,f),Math.min(1,dt*2));c.z=lerp(G[i-1].z,G[i].z,f);c.y=c.YG;
+    let dp=G[i].psi-G[i-1].psi;dp=Math.atan2(Math.sin(dp),Math.cos(dp));const pg=G[i-1].psi+dp*f;let dd=pg-c.psi;dd=Math.atan2(Math.sin(dd),Math.cos(dd));c.psi+=clamp(dd*Math.min(1,dt*3),-0.5*dt,0.5*dt);
     c.theta+=(0-c.theta)*(1-Math.exp(-1.4*dt));
     if(c.s>=sEnd-0.3&&c.v<0.7)c.esp+=dt;
   }
@@ -1611,7 +1745,7 @@ function passo(dt){
     const pertoPonte=Math.abs(z-proxPonte)<70;if(!pertoPonte&&z<-120&&estado!=="menu")spawnEm(z)}
   while(proxPonte>pz-600&&secDe(proxPonte+5)<FASE_INI[faseAtual+1]-1){const z=proxPonte;proxPonte-=PONTE_CADA;const p={t:"ponte",obj:criarPonte(z),x:cx(z),y:7,z,r:0,vivo:true};scene.add(p.obj);ents.push(p)}
   // blocos de terreno
-  if(estado!=="cena"||(cena&&(cena.tipo==="decolagem"||cena.tipo==="pouso")))blocos.forEach(b=>{if(b.z0-BLOCO*0.5>pz+90){const minZ=Math.min(...blocos.map(q=>q.z0));montarBloco(b,minZ-BLOCO)}});
+  if((estado!=="cena"||(cena&&(cena.tipo==="decolagem"||cena.tipo==="pouso")))&&!(cena&&cena.tipo==="pouso"&&((cena.fase==="voo"&&cena.z-cena.zb<340)||(cena.fase==="roda"&&cena.t-cena.tToque<5))))blocos.forEach(   /* sem reciclar terreno nos últimos 340 m do pouso: evita a travada no toque */b=>{if(b.z0-BLOCO*0.5>pz+90){const minZ=Math.min(...blocos.map(q=>q.z0));montarBloco(b,minZ-BLOCO)}});
   // entidades
   abastecendo=false;let _hd=1e9;
   for(const e of ents){
