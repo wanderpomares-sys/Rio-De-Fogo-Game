@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261213.1754";
+<script>/*VERSAO*/window.BUILD_ID="261213.1815";
 (function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
 function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
 function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
@@ -189,7 +189,7 @@ body.auto #joy,body.auto #fogoBtn,body.auto #camBtn,body.auto .fuel{display:none
 <div id="joy"><div id="knob"></div></div>
 <button id="fogoBtn">FOGO</button>
 <div id="iniciarFase"><div id="faseTxt">FASE 1</div><button class="btn b1" id="iniciarBtn">▶ INICIAR FASE</button></div>
-<div id="faseConc"><div id="fcTit">FASE 1 CONCLUÍDA!</div><div id="fcInfo"></div><button class="btn b1" id="btnProx">PRÓXIMA FASE ▶</button><button class="btn b3" id="btnRep">↻ REPETIR FASE</button></div>
+<div id="faseConc"><div id="fcTit">FASE 1 CONCLUÍDA!</div><div id="fcInfo"></div><button class="btn b1" id="btnProx">PRÓXIMA FASE ▶</button><button class="btn b2" id="btnMaior" style="display:none">⏭ IR PARA A FASE</button><button class="btn b3" id="btnRep">↻ REPETIR FASE</button></div>
 <div id="msg"></div>
 <div id="bossBar"><div id="bossFill"></div><span id="bossNome"></span></div>
 <div id="cinebarT"></div><div id="cinebarB"></div><div id="fade"></div>
@@ -1381,6 +1381,7 @@ mudoBtn.addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault(
 $("comoBtn").onclick=()=>$("ajuda").classList.toggle("on");$("again").onclick=()=>novoJogo(Math.min(faseAtual,load("rio3d_fase",0)));
 $("iniciarBtn").onclick=comecarFase;
 $("btnProx").onclick=()=>{som.parar("vitoria");$("faseConc").classList.remove("on");$("hud").classList.add("on");iniciarDecolagem(faseAtual+1)};
+$("btnMaior").onclick=()=>{som.parar("vitoria");$("faseConc").classList.remove("on");$("hud").classList.add("on");iniciarDecolagem(Math.min(load("rio3d_fase",0),FASES.length-1))};
 $("btnRep").onclick=()=>{som.parar("vitoria");$("faseConc").classList.remove("on");$("hud").classList.add("on");pontos=snap?snap.pontos:pontos;vidas=snap?snap.vidas:vidas;iniciarDecolagem(faseAtual)};
 {const lib=load("rio3d_fase",0);if(lib>0){const b=$("continuar");b.style.display="block";b.textContent="CONTINUAR DA FASE "+(lib+1);b.onclick=()=>novoJogo(lib)}}
 $("wa").onclick=()=>{const t=`Fiz ${pontos} pontos e derrubei ${secao} pontes no RIO DE FOGO ✈️🔥 Duvido você ir mais longe: ${location.href.split("#")[0]}`;window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
@@ -1938,6 +1939,7 @@ function faseConcluida(k){
   $("fcTit").textContent=ultima?"🏆 TODAS AS FASES CONCLUÍDAS!":"FASE "+k+" CONCLUÍDA!";
   $("fcInfo").innerHTML=`Bônus combustível + vidas: <b>+${bonus}</b><br>Pontuação: <b>${pontos}</b>`;
   $("btnProx").style.display=ultima?"none":"block";
+  {const lib2=load("rio3d_fase",0),bM=$("btnMaior");if(!ultima&&lib2>k){bM.style.display="block";bM.textContent="⏭ IR PARA A FASE "+(lib2+1)+" (SEU PROGRESSO)"}else bM.style.display="none"}
   $("faseConc").classList.add("on");$("hud").classList.remove("on");som.tocar("vitoria",0.85,1);
 }
 

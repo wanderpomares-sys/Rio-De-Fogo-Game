@@ -1157,6 +1157,7 @@ mudoBtn.addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault(
 $("comoBtn").onclick=()=>$("ajuda").classList.toggle("on");$("again").onclick=()=>novoJogo(Math.min(faseAtual,load("rio3d_fase",0)));
 $("iniciarBtn").onclick=comecarFase;
 $("btnProx").onclick=()=>{som.parar("vitoria");$("faseConc").classList.remove("on");$("hud").classList.add("on");iniciarDecolagem(faseAtual+1)};
+$("btnMaior").onclick=()=>{som.parar("vitoria");$("faseConc").classList.remove("on");$("hud").classList.add("on");iniciarDecolagem(Math.min(load("rio3d_fase",0),FASES.length-1))};
 $("btnRep").onclick=()=>{som.parar("vitoria");$("faseConc").classList.remove("on");$("hud").classList.add("on");pontos=snap?snap.pontos:pontos;vidas=snap?snap.vidas:vidas;iniciarDecolagem(faseAtual)};
 {const lib=load("rio3d_fase",0);if(lib>0){const b=$("continuar");b.style.display="block";b.textContent="CONTINUAR DA FASE "+(lib+1);b.onclick=()=>novoJogo(lib)}}
 $("wa").onclick=()=>{const t=`Fiz ${pontos} pontos e derrubei ${secao} pontes no RIO DE FOGO ✈️🔥 Duvido você ir mais longe: ${location.href.split("#")[0]}`;window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
@@ -1714,6 +1715,7 @@ function faseConcluida(k){
   $("fcTit").textContent=ultima?"🏆 TODAS AS FASES CONCLUÍDAS!":"FASE "+k+" CONCLUÍDA!";
   $("fcInfo").innerHTML=`Bônus combustível + vidas: <b>+${bonus}</b><br>Pontuação: <b>${pontos}</b>`;
   $("btnProx").style.display=ultima?"none":"block";
+  {const lib2=load("rio3d_fase",0),bM=$("btnMaior");if(!ultima&&lib2>k){bM.style.display="block";bM.textContent="⏭ IR PARA A FASE "+(lib2+1)+" (SEU PROGRESSO)"}else bM.style.display="none"}
   $("faseConc").classList.add("on");$("hud").classList.remove("on");som.tocar("vitoria",0.85,1);
 }
 
