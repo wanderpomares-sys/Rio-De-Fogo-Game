@@ -451,10 +451,11 @@ for(let i=0;i<14;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tN
 
 /* ---------- clima por região: neve, chuva com raios, brasas; estrelas à noite ---------- */
 const CL={tipo:"",k:0,alvo:0,flash:0,eco:0,proxRaio:3,ex:1.05,op:0.85};
-const CL_N=600,clP=new Float32Array(CL_N*3),clV=new Float32Array(CL_N*3);
+const CL_N=360,clP=new Float32Array(CL_N*3),clV=new Float32Array(CL_N*3);
 for(let i=0;i<CL_N;i++){clV[i*3]=Math.random();clV[i*3+1]=0.6+Math.random()*0.8;clV[i*3+2]=Math.random()*6.28}
 const clGeo=new THREE.BufferGeometry();clGeo.setAttribute("position",new THREE.BufferAttribute(clP,3));
 const clMat=new THREE.PointsMaterial({size:0.6,map:texParticula(),transparent:true,depthWrite:false,opacity:0,color:0xffffff,fog:false});
+clMat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <fog_vertex>","#include <fog_vertex>\n gl_PointSize=min(gl_PointSize,14.0);")};   // brasa/neve colada na câmera não vira um disco enorme (era o que travava a fase do vulcão no celular)
 const clPts=new THREE.Points(clGeo,clMat);clPts.frustumCulled=false;clPts.visible=false;scene.add(clPts);
 const CH_N=420,chH=new Float32Array(CH_N*3),chP=new Float32Array(CH_N*6);
 const chGeo=new THREE.BufferGeometry();chGeo.setAttribute("position",new THREE.BufferAttribute(chP,3));
@@ -1437,7 +1438,7 @@ function construirBase(B){
     add(new THREE.BoxGeometry(0.1,h*0.7,d*0.35),M.escuro,u-w/2-0.05,h*0.35,z,{semSombra:1});
     for(const sz of[-1,1])for(let k=-2;k<=2;k++)add(new THREE.BoxGeometry(1.6,0.8,0.05),M.vidro,u+k*w/6,h*0.72,z+sz*(d/2+0.03),{semSombra:1})};
   if(T.zA==="galpoes"){galpao(63,32,14,22,7);galpao(63,62,14,22,7);galpao(63,92,14,22,7)}galpao(46,-150,12,16,6);
-  {const C={g,add,chao,sombra,M,legivel};zonaTema(C,T);arvoresBase(g,T.arv,pontosArvores(B,T))}
+  {const C={g,add,chao,sombra,M,legivel};zonaTema(C,T)}   // sem as árvores feitas por código dentro da base (a de cabeceira quase encostava no avião); a vegetação de fotos fica em volta
   // ---- torre de controle ----
   {const tu=26,tz=40;add(new THREE.BoxGeometry(9,4,7),M.parede,tu+3,2,tz);add(new THREE.BoxGeometry(9.4,0.3,7.4),M.telhado,tu+3,4.1,tz);
    add(new THREE.BoxGeometry(8.8,1,0.05),M.vidro,tu+3,2.4,tz-3.52,{semSombra:1});
