@@ -10,8 +10,8 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 const PONTE_CADA=700;
 function cx(z){return 40*Math.sin(z*0.0038)+15*Math.sin(z*0.0095+1.3)+5*Math.sin(z*0.023+0.4)}
 function secDe(z){return Math.max(0,Math.floor(-z/PONTE_CADA))}
-// 10 fases: nº de pontes (comprimento) cresce junto com a dificuldade
-const FASES=[3,5,5,5,6,6,7,7,8,9];   // seções por fase; a última seção não tem ponte: é o corredor de aproximação do pouso
+// 15 fases: as primeiras são curtas e as últimas longas e difíceis
+const FASES=[3,4,4,5,5,5,6,6,6,7,7,7,8,8,9];   // seções por fase; a última seção não tem ponte: é o corredor de aproximação do pouso
 const FASE_INI=[0];for(const n of FASES)FASE_INI.push(FASE_INI[FASE_INI.length-1]+n);
 function faseDe(z){const sc=secDe(z);for(let k=0;k<FASES.length;k++)if(sc<FASE_INI[k+1])return k;return FASES.length-1}
 function difDe(z){const k=faseDe(z),sc=secDe(z);return k+clamp((sc-FASE_INI[k])/FASES[k],0,1)*0.7}
@@ -64,7 +64,8 @@ const REGIOES=[
 {const RD={larg:1,obst:[],vento:0,fogN:170,fogF:640,hemiC:0xd6e6ff,hemiG:0x6a7048,hemiI:1,expo:1.05,aguaR:0x1f4f4a,aguaF:0x082430,tinta:0xffffff,tintaK:0,clima:"",estrelas:0,nuvemC:0xffffff,nuvemO:0.85};
  for(let i=0;i<REGIOES.length;i++)REGIOES[i]=Object.assign({},RD,REGIOES[i])}
 // ordem das fases (índices em REGIOES): Vale · Cânion · Mata · Gelo · Pântano · Deserto · Entardecer · Tempestade · Noite · Vulcão · Cidade
-const ORDEM_REG=[0,1,3,4,5,6,2,7,8,9,10];
+const ORDEM_REG=[0,1,3,4,5,6,2,7,8,9,10,1,4,7,10];   // 15 fases: da 12 em diante voltam cenários, já difíceis
+const BOSS={4:"encouracado",9:"encouracado",14:"fortaleza"},BOSS_FEITO={};
 const regDeFase=k=>ORDEM_REG[k%ORDEM_REG.length];
 function regiaoDe(z){return regDeFase(faseDe(z))}
 function ruido(x,z){return Math.sin(x*0.045+z*0.013)*Math.cos(z*0.037-x*0.011)*5+Math.sin(x*0.13+z*0.09)*1.6+Math.sin(z*0.21+x*0.05)*0.8}
@@ -999,7 +1000,7 @@ const matBala=new THREE.MeshBasicMaterial({color:0xfff3a0});
 function aviso(txt,seg){const el=$("msg");el.textContent=txt;el.classList.add("on");msgT=seg||1.8}
 function resetMundo(){
   ents.forEach(e=>scene.remove(e.obj));ents=[];projs.forEach(p=>scene.remove(p.obj));projs=[];balas.forEach(b=>scene.remove(b.obj));balas=[];
-  pz=0;px=cx(0);alvoX=0;ofs=0;proxSpawn=-90;proxPonte=-PONTE_CADA;ultComb=-60;
+  pz=0;px=cx(0);alvoX=0;ofs=0;proxSpawn=-90;proxPonte=-PONTE_CADA;ultComb=-60;for(const k in BOSS_FEITO)BOSS_FEITO[k]=false;
   blocos.forEach((b,i)=>montarBloco(b,-i*BLOCO+BLOCO*0.5));
 }
 function novoJogo(k){
@@ -1027,6 +1028,48 @@ function criarObstaculo(tp){const g=new THREE.Group(),Y=new THREE.Vector3(0,1,0)
     const l=new THREE.Mesh(new THREE.SphereGeometry(0.28,8,6),OB_M.luz);l.position.y=2.35;g.add(l);g.userData.luz=l}
   else{const a=new THREE.Mesh(new THREE.DodecahedronGeometry(2.5,0),OB_M.pedra);a.scale.set(1.15,0.75,1);a.position.y=0.5;a.rotation.y=Math.random()*6.28;g.add(a)}
   g.scale.setScalar(1.35);return g}
+/* ---------- inimigos novos: lancha, drone suicida, navio de guerra (e chefes) ---------- */
+const _Y=new THREE.Vector3(0,1,0),_hv=new THREE.Vector3();
+function cunha(W,L,H,mat){const sh=new THREE.Shape();sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(0,-L);sh.closePath();   // proa em cunha (triângulo no plano XZ)
+  const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:H,bevelEnabled:false}),mat);m.rotation.x=Math.PI/2;m.position.y=H;return m}
+function criarLancha(){const g=new THREE.Group(),mats=[];const mk=c=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:0.35,roughness:0.5});mats.push(m);return m};
+  const cas=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.8,6),mk(0x3f4a54));cas.position.y=0.5;g.add(cas);
+  const prow=cunha(2.1,3,0.8,mk(0x3f4a54));prow.position.set(0,0.9,-3);g.add(prow);
+  const lis=new THREE.Mesh(new THREE.BoxGeometry(2.14,0.16,6.05),mk(0xc23a3a));lis.position.y=0.78;g.add(lis);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.8,1.8),mk(0x59636d));cab.position.set(0,1.2,0.6);g.add(cab);
+  const mt=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,1.6,5),mk(0x222222));mt.position.set(0,2.0,1.1);g.add(mt);
+  const es=new THREE.Mesh(new THREE.PlaneGeometry(2.6,9),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.45,depthWrite:false}));es.rotation.x=-Math.PI/2;es.position.set(0,0.05,7.5);g.add(es);
+  g.userData.mats=mats;return g}
+function criarDrone(){const g=new THREE.Group(),rot=[];
+  const mc=new THREE.MeshStandardMaterial({color:0x23282d,metalness:0.6,roughness:0.4});
+  const c=new THREE.Mesh(new THREE.SphereGeometry(0.7,10,8),mc);c.scale.set(1,0.6,1.3);g.add(c);g.scale.setScalar(1.35);
+  const luz=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),new THREE.MeshBasicMaterial({color:0xff2a1a}));luz.position.set(0,0.1,-0.9);g.add(luz);g.userData.luz=luz;
+  for(const [x,z] of [[1.1,1.1],[-1.1,1.1],[1.1,-1.1],[-1.1,-1.1]]){const a=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x)*1.0,0.08,0.08),mc);a.position.set(x/2,0,z/2);a.rotation.y=Math.atan2(-z,x)*0+0;g.add(a);
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.04,14),new THREE.MeshBasicMaterial({color:0xaab4be,transparent:true,opacity:0.5}));r.position.set(x,0.12,z);g.add(r);rot.push(r)}
+  g.userData.rot=rot;return g}
+function criarNavio(boss){const g=new THREE.Group(),mats=[];const mk=c=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:0.4,roughness:0.55});mats.push(m);return m};
+  const F=boss==="fortaleza",cor=F?0x4c525c:boss?0x39434d:0x5b6670,W=F?15:7,Lh=F?26:22;
+  const cas=new THREE.Mesh(new THREE.BoxGeometry(W,2.8,Lh),mk(cor));cas.position.y=1.4;g.add(cas);
+  const prow=cunha(W,F?7:9,2.8,mk(cor));prow.position.set(0,2.8,-Lh/2);g.add(prow);
+  const lis=new THREE.Mesh(new THREE.BoxGeometry(W+0.06,0.34,Lh+0.06),mk(0x8a2a24));lis.position.y=2.5;g.add(lis);
+  const conv=new THREE.Mesh(new THREE.BoxGeometry(W-0.8,0.2,Lh-1),mk(0x2f353b));conv.position.y=2.9;g.add(conv);
+  const sup=new THREE.Mesh(new THREE.BoxGeometry(W*0.55,2.6,F?9:6),mk(0x6a747e));sup.position.set(0,4.3,F?0:3);g.add(sup);
+  const pon=new THREE.Mesh(new THREE.BoxGeometry(W*0.4,1.5,3.2),mk(0x7a848e));pon.position.set(0,6.2,F?0:3);g.add(pon);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.15,5,6),mk(0x20262b));mast.position.set(0,9,F?0:3);g.add(mast);
+  const rad=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.2,0.5),mk(0x20262b));rad.position.set(0,10.8,F?0:3);g.add(rad);g.userData.radar=rad;
+  const torres=F?[[-5.2,-8],[5.2,-8],[-5.2,8],[5.2,8],[0,-10],[0,10]]:boss?[[0,-7],[0,-2],[0,10]]:[[0,-6],[0,10]];
+  for(const [x,z] of torres){const t=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,1.1,10),mk(0x4a545e));t.position.set(x,3.5,z);g.add(t);
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,3.6,6),mk(0x1c2125));b.rotation.x=Math.PI/2;b.position.set(x,3.7,z-2.4);g.add(b)}
+  if(F){for(const [x,z] of [[-6.4,-11],[6.4,-11],[-6.4,11],[6.4,11]]){const tw=new THREE.Mesh(new THREE.BoxGeometry(2.6,7,2.6),mk(0x5a646e));tw.position.set(x,5.5,z);g.add(tw);
+      const lz=new THREE.Mesh(new THREE.SphereGeometry(0.35,8,6),new THREE.MeshBasicMaterial({color:0xff2a1a}));lz.position.set(x,9.3,z);g.add(lz)}}
+  const es=new THREE.Mesh(new THREE.PlaneGeometry(W+3,18),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.3,depthWrite:false}));es.rotation.x=-Math.PI/2;es.position.set(0,0.06,Lh/2+9);g.add(es);
+  if(boss&&!F)g.scale.setScalar(1.35);
+  g.userData.mats=mats;return g}
+const geoMis=new THREE.CylinderGeometry(0.26,0.26,2.2,8),matMis=new THREE.MeshBasicMaterial({color:0xe8e8e8});
+function dispararMissil(o){const V=31,d=new THREE.Vector3(px,ALT,pz).sub(o).normalize().multiplyScalar(V);
+  const m=new THREE.Mesh(geoMis,matMis);m.position.copy(o);m.quaternion.setFromUnitVectors(_Y,d.clone().normalize());
+  const sp=new THREE.Sprite(matBrilho);sp.scale.set(5,5,1);sp.material=sp.material.clone();sp.material.color=new THREE.Color(0xff3a2a);m.add(sp);scene.add(m);
+  projs.push({obj:m,v:d,vida:7,home:true,sp:V});som.tiroIni("heli",_td||100,clamp((o.x-px)/35,-1,1))}
 function spawnEm(z){
   const sc=difDe(z),r=Math.random();const forcar=(ultComb-z)>340;   // posto de combustível garantido a cada ~340 m
   const pComb=0.42-Math.min(0.26,sc*0.03);
@@ -1037,21 +1080,32 @@ function spawnEm(z){
   const ladoCanal=(tipo)=>{const dif=I?I.dificil:1;if(tipo==="comb")return Math.random()<0.72?-dif:dif;return Math.random()<0.8?dif:-dif};
   const mexe=p=>Math.random()<Math.min(0.92,p-0.12+sc*0.09);
   let e=null;
+  const kz=faseDe(z),bt=BOSS[kz];
+  if(bt&&!BOSS_FEITO[kz]&&secDe(z)-FASE_INI[kz]>=Math.floor((FASES[kz]-1)/2)&&ilha(z)<0.5&&Math.abs(z-proxPonte)>260){
+    BOSS_FEITO[kz]=true;const F=bt==="fortaleza",hp=F?70:(kz>=9?60:45);
+    const eb={t:"navio",boss:bt,obj:criarNavio(bt),r:F?9.6:7.6,hl:F?17:18,hp,hpMax:hp,armado:true,missil:true,cd:2,vx:(Math.random()<0.5?-1:1)*(F?2.5:4),z:z,vivo:true,y:0,nT:0};
+    eb.x=cx(z);eb.obj.rotation.y=Math.PI;eb.obj.position.set(eb.x,0,z);marcar(eb.obj,13);scene.add(eb.obj);ents.push(eb);
+    aviso((F?"FORTALEZA":"ENCOURAÇADO")+" À FRENTE!",2.2);return}
+  const rN=Math.random(),pLa=sc>=3?Math.min(0.13,0.03+(sc-3)*0.012):0,pDr=sc>=6?Math.min(0.11,0.03+(sc-6)*0.011):0,pNa=sc>=4?Math.min(0.08,0.02+(sc-4)*0.009):0;
   const OB=REGIOES[regiaoDe(z)].obst,pOb=OB.length?Math.min(0.24,0.07+sc*0.014):0;
   if(!forcar&&pOb&&Math.random()<pOb){const tp=OB[(Math.random()*OB.length)|0];e={t:"obst",tp,obj:criarObstaculo(tp),r:OBST_R[tp],duro:tp!=="mina"}}
+  else if(!forcar&&rN<pLa+pDr+pNa){
+    if(rN<pLa)e={t:"lancha",obj:criarLancha(),r:2.4,hl:4,vx:(Math.random()<0.5?-1:1)*(5+sc*0.5),vz:24+Math.min(14,sc)};
+    else if(rN<pLa+pDr)e={t:"drone",obj:criarDrone(),r:1.9,vz:20+Math.min(10,sc*0.8)};
+    else e={t:"navio",obj:criarNavio(null),r:5.2,hl:12,hp:6,armado:true,cd:1.5+Math.random()*1.5,vx:3*(Math.random()<0.5?-1:1),missil:sc>=8,nT:0}}
   else if(forcar||r<pComb){ultComb=z;e={t:"comb",obj:criarTanque(),r:3.2}}
   else if(r<pComb+pCanhao){const lado=Math.random()<0.5?-1:1;e={t:"canhao",obj:criarCanhao(),r:4.2,lado,cd:1.5+Math.random()*1.5}}
   else if(r<pComb+pCanhao+pJato){const lado=Math.random()<0.5?-1:1;e={t:"jato",obj:criarJatoInimigo(),r:3,vx:-lado*(26+sc*3),lado}}
   else if(r<pComb+pCanhao+pJato+(1-pComb-pCanhao-pJato)*0.5){e={t:"barco",obj:criarBarco(),r:2.6,vx:(Math.random()<0.5?-1:1)*(3+sc*1.0)*(mexe(0.35)?1:0)}}
-  else{e={t:"heli",obj:criarHeli(),r:3,vx:(Math.random()<0.5?-1:1)*(4.5+sc*1.2)*(mexe(0.4)?1:0),armado:sc>=4&&Math.random()<Math.min(0.7,0.25+(sc-4)*0.1),cd:2+Math.random()*2}}
+  else{e={t:"heli",obj:criarHeli(),r:3,vx:(Math.random()<0.5?-1:1)*(4.5+sc*1.2)*(mexe(0.4)?1:0),armado:sc>=4&&Math.random()<Math.min(0.7,0.25+(sc-4)*0.1),cd:2+Math.random()*2,missil:sc>=8&&Math.random()<0.45,nT:0}}
   e.z=z;e.vivo=true;
-  if(ih>4&&e.t!=="jato"&&e.t!=="canhao"){const L=ladoCanal(e.t);x=cx(z)+L*(ih+3+Math.random()*Math.max(1,hw(z)-ih-7))}
+  if(ih>4&&e.t!=="jato"&&e.t!=="canhao"&&e.t!=="drone"){const L=ladoCanal(e.t);x=cx(z)+L*(ih+3+Math.random()*Math.max(1,hw(z)-ih-7))}
   if(e.t==="canhao"){e.x=cx(z)+e.lado*(hw(z)+1.8);e.y=Math.max(0.2,altura(e.x+e.lado*1.5,z))}
   else e.x=e.t==="jato"?cx(z)+e.lado*(hw(z)+60):x;
-  if(e.t!=="canhao")e.y=e.t==="heli"?ALT:e.t==="jato"?ALT+0.5:0;
+  if(e.t!=="canhao")e.y=e.t==="heli"||e.t==="drone"?ALT:e.t==="jato"?ALT+0.5:0;
   if(e.t==="jato"){e.obj.rotation.y=e.vx>0?-Math.PI/2:Math.PI/2}
   if(e.t==="barco")e.obj.rotation.y=e.vx?(e.vx>0?-Math.PI/2:Math.PI/2):(Math.random()-0.5)*0.8;
-  if(e.t!=="comb")marcar(e.obj,e.t==="obst"?4:e.t==="heli"?4.2:e.t==="canhao"?5:e.t==="jato"?3:5.5);
+  if(e.t!=="comb")marcar(e.obj,e.t==="navio"?10:e.t==="obst"?4:e.t==="heli"?4.2:e.t==="canhao"?5:e.t==="jato"?3:5.5);
   e.obj.position.set(e.x,e.y,e.z);scene.add(e.obj);ents.push(e);
 }
 function pontuar(v,pos){pontos+=v;const el=$("pontos");el.textContent=pontos;el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse")}
@@ -1068,7 +1122,7 @@ function bater(){
     return;
   }
   setTimeout(()=>{const ihR=ilha(pz);alvoX=ofs=ihR>0.5?-(ihR+hw(pz))/2:0;px=cx(pz)+ofs;comb=100;invul=2.5;jato.visible=true;yawIni=false;vxS=0;
-    ents=ents.filter(e=>{if(e.t!=="ponte"&&Math.abs(e.z-pz)<160){scene.remove(e.obj);return false}return true});projs.forEach(p=>scene.remove(p.obj));projs=[];
+    ents=ents.filter(e=>{if(e.t!=="ponte"&&Math.abs(e.z-pz)<160){if(e.boss)BOSS_FEITO[faseDe(e.z)]=false;scene.remove(e.obj);return false}return true});projs.forEach(p=>scene.remove(p.obj));projs=[];
     estado="jogando";aviso("VIDAS: "+vidas,1.2)},1300);
 }
 
@@ -1129,6 +1183,9 @@ function desenharMapa(){
     else if(e.t==="barco"){mctx.fillStyle="#1d1d1d";mctx.beginPath();mctx.moveTo(x-5,y-1.5);mctx.lineTo(x+5,y-1.5);mctx.lineTo(x+3.5,y+2);mctx.lineTo(x-3.5,y+2);mctx.fill();mctx.fillStyle="#ddd";mctx.fillRect(x-1.5,y-3,3,2)}
     else if(e.t==="heli"){mctx.fillStyle="#3a4a2a";mctx.fillRect(x-2.5,y-2,5,4);mctx.fillRect(x+2,y-0.5,4,1);mctx.fillStyle="#111";mctx.fillRect(x-5,y-2.6,10,0.9)}
     else if(e.t==="canhao"){mctx.fillStyle="#6b6b5a";mctx.fillRect(x-3,y-3,6,6);mctx.fillStyle="#ff5a3a";mctx.fillRect(x-1,y-1,2,2)}
+    else if(e.t==="navio"){mctx.fillStyle=e.boss?"#ff3a3a":"#6a7480";mctx.fillRect(x-e.r*ex*0.7,y-4,e.r*ex*1.4,8);mctx.fillStyle="#fff";mctx.fillRect(x-1,y-2,2,4)}
+    else if(e.t==="lancha"){mctx.fillStyle="#d24a3a";mctx.fillRect(x-1.5,y-4,3,8)}
+    else if(e.t==="drone"){mctx.fillStyle="#ff3a1a";mctx.beginPath();mctx.arc(x,y,2.5,0,6.29);mctx.fill()}
     else if(e.t==="obst"){mctx.fillStyle=e.tp==="mina"?"#ff4a3a":e.tp==="gelo"?"#bfe8ff":"#8a7a62";mctx.fillRect(x-2.5,y-2.5,5,5)}
     else if(e.t==="jato"){mctx.fillStyle="#c23a3a";mctx.beginPath();mctx.moveTo(x+(e.vx>0?5:-5),y);mctx.lineTo(x-(e.vx>0?4:-4),y-3);mctx.lineTo(x-(e.vx>0?4:-4),y+3);mctx.fill()}}
   mctx.fillStyle="#ff8a2a";for(const p of projs){const y=yDe(p.obj.position.z);if(y>=0&&y<=MH){mctx.beginPath();mctx.arc(sx(p.obj.position.x),y,1.8,0,6.29);mctx.fill()}}
@@ -1531,7 +1588,7 @@ function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em sem
   ents.forEach(e=>scene.remove(e.obj));ents=[];projs.forEach(p=>scene.remove(p.obj));projs=[];balas.forEach(b=>scene.remove(b.obj));balas=[];
   const z0=-FASE_INI[k]*PONTE_CADA-40;
   const L=B.lado,hb=B.hb,zb=B.zb,bx=B.bx,YG=hb+1.5;
-  ultComb=z0-60;pz=zb+60;ofs=0;alvoX=0;proxSpawn=z0-90;proxPonte=-(FASE_INI[k]+1)*PONTE_CADA;
+  ultComb=z0-60;pz=zb+60;ofs=0;alvoX=0;proxSpawn=z0-90;BOSS_FEITO[k]=false;proxPonte=-(FASE_INI[k]+1)*PONTE_CADA;
   blocos.forEach((b,i)=>montarBloco(b,zb+50-i*BLOCO));
   if(B.obj){scene.remove(B.obj);B.obj=null}construirBase(B);
   estado="cena";
@@ -1860,6 +1917,12 @@ function passo(dt){
     if(e.t==="barco"&&e.vx&&perto){e.x+=e.vx*dt;const [A,B]=limCanal(e.x,e.z,3.5);if(e.x<A||e.x>B){e.vx*=-1;e.x=clamp(e.x,A,B);e.obj.rotation.y=e.vx>0?-Math.PI/2:Math.PI/2}
       e.obj.position.y=Math.sin(tempo*2+e.z)*0.12;e.obj.rotation.z=Math.sin(tempo*1.6+e.z)*0.04}
     if(e.t==="barco"){e.obj.userData.radar.rotation.y+=dt*3;e.obj.userData.esteira.visible=!!e.vx;if(!e.vx){e.obj.position.y=Math.sin(tempo*1.5+e.z)*0.1;e.obj.rotation.x=Math.sin(tempo*1.2+e.z)*0.03}}
+    if(e.hitT>0){e.hitT-=dt;const on=e.hitT>0;if(e.obj.userData.mats)e.obj.userData.mats.forEach(m=>m.emissive.setHex(on?0xaa3a14:0))}
+    if(e.t==="lancha"&&perto){e.z+=e.vz*dt;e.x+=e.vx*dt;const [A,B]=limCanal(e.x,e.z,3);if(e.x<A||e.x>B){e.vx*=-1;e.x=clamp(e.x,A,B)}
+      e.obj.position.set(e.x,Math.sin(tempo*5+e.z)*0.08,e.z);e.obj.rotation.set(0,Math.atan2(-e.vx,-e.vz),Math.sin(tempo*3+e.z)*0.05)}
+    if(e.t==="drone"&&perto){const dx=px-e.x;e.x+=clamp(dx*1.5,-15,15)*dt;e.z+=e.vz*dt;e.obj.position.set(e.x,ALT+Math.sin(tempo*8+e.z)*0.2,e.z);e.obj.rotation.z=clamp(dx*0.02,-0.4,0.4);e.obj.userData.rot.forEach(r=>r.rotation.y+=dt*60);e.obj.userData.luz.visible=Math.floor(tempo*6+e.z)%2===0}
+    if(e.t==="navio"&&perto){e.x+=e.vx*dt;const [A,B]=limCanal(e.x,e.z,e.r+(e.boss?3:1.5));if(e.x<A||e.x>B){e.vx*=-1;e.x=clamp(e.x,A,B)}
+      e.obj.position.y=Math.sin(tempo*1.1+e.z)*0.1;e.obj.rotation.set(Math.sin(tempo*0.9+e.z)*0.015,Math.PI,Math.sin(tempo*0.7+e.z)*0.02);e.obj.userData.radar.rotation.y+=dt*2.5}
     if(e.t==="obst"&&perto){e.obj.position.y=Math.sin(tempo*1.7+e.z)*0.14+(e.tp==="mina"?0.2:0);e.obj.rotation.z=Math.sin(tempo*1.2+e.z)*0.05;if(e.obj.userData.luz)e.obj.userData.luz.visible=Math.floor(tempo*2.5+e.z)%2===0}
     if(e.t==="heli"){_hd=Math.min(_hd,Math.hypot(e.z-pz,e.x-px));e.obj.userData.rotor.rotation.y+=dt*28;e.obj.userData.rotT.rotation.x+=dt*40;e.obj.userData.luz.visible=Math.floor(tempo*2+e.z)%2===0;
       if(e.vx&&perto){e.x+=e.vx*dt;const [A,B]=limCanal(e.x,e.z,3);if(e.x<A||e.x>B){e.vx*=-1;e.x=clamp(e.x,A,B)}}
@@ -1868,7 +1931,9 @@ function passo(dt){
     if(e.obj.userData.marca){const d=pz-e.z;const m=e.obj.userData.marca;m.visible=d>35&&d<520;const k=clamp(d/120,0.6,2.4);m.scale.set(2.6*k,2.6*k,1)}
     if((e.t==="canhao"||e.armado)&&ativo){const d=pz-e.z;
       if(e.t==="canhao"){const tr=e.obj.userData.torre;const dx=px-e.x,dz=pz-e.z;tr.rotation.y=Math.atan2(-dx,-dz)+Math.PI;}
-      if(d>28&&d<175){e.cd-=dt;if(e.cd<=0){const o=e.obj.position.clone();o.y+=e.t==="canhao"?2.8:-0.5;_tt=e.t;_td=d;disparar(o);e.cd=e.t==="canhao"?Math.max(1.1,2.8-difDe(e.z)*0.18):Math.max(1.6,3.4-difDe(e.z)*0.15);
+      if(d>28&&d<175){e.cd-=dt;if(e.cd<=0){const o=e.obj.position.clone();o.y+=e.t==="canhao"?2.8:e.t==="navio"?(e.boss?8:5):-0.5;_tt=e.t==="navio"?"canhao":e.t;_td=d;e.nT=(e.nT||0)+1;
+        if(e.missil&&(e.boss?e.nT%3===0:e.nT%2===0))dispararMissil(o);else disparar(o);
+        e.cd=e.t==="canhao"?Math.max(1.1,2.8-difDe(e.z)*0.18):e.t==="navio"?(e.boss?1.05:Math.max(1.5,2.7-difDe(e.z)*0.12)):Math.max(1.6,3.4-difDe(e.z)*0.15);
         if(e.t==="canhao"){e.obj.userData.boca.visible=true;setTimeout(()=>{e.obj.userData.boca.visible=false},90)}}}}
     e.obj.position.x=e.x;
     // colisão com o jogador
@@ -1876,17 +1941,24 @@ function passo(dt){
       const dz=Math.abs(e.z-pz);
       if(e.t==="ponte"){if(dz<4)bater()}
       else if(e.t==="comb"){if(dz<11&&Math.abs(e.x-px)<7.5){comb=Math.min(100,comb+75*dt);abastecendo=true;e.obj.userData.farol.material.color.setHex(0xffffff)}}
+      else if(e.t==="navio"){if(dz<e.hl&&Math.abs(e.x-px)<e.r+0.6)bater()}
       else if(e.t!=="canhao"&&dz<3&&Math.abs(e.x-px)<e.r+0.6){e.vivo=false;scene.remove(e.obj);if(invul<=0)explosao(e.obj.position.clone(),false);bater()}
     }
   }
   for(const e of ents)if(e.t==="comb"&&e.obj.userData.farol){const perto=clamp((pz-e.z-12)/45,0,1);const p=(0.18+0.1*Math.sin(tempo*6))*perto;e.obj.userData.farol.material.opacity=p;e.obj.userData.farol.visible=perto>0.01;e.obj.userData.anel.scale.setScalar(1+0.12*Math.sin(tempo*6))}
+  {const bs=ents.find(e=>e.boss&&e.vivo&&e.z>pz-300&&e.z<pz+30),bb=$("bossBar");
+   if(bs){if(bb.style.display!=="block")bb.style.display="block";$("bossFill").style.width=(100*bs.hp/bs.hpMax).toFixed(1)+"%";if(bb.dataset.n!==bs.boss){bb.dataset.n=bs.boss;$("bossNome").textContent=bs.boss==="fortaleza"?"FORTALEZA":"ENCOURAÇADO"}}
+   else if(bb.style.display!=="none")bb.style.display="none"}
   $("abast").style.opacity=abastecendo?1:0;
   if(abastecendo&&!_abAnt){som.tocar("coleta",0.7,1);som.tocar("succao",0.6,1)}if(estado==="jogando"&&comb<25&&!pausado&&(_alT-=dt)<=0){_alT=1.6;som.tocar("alarme",0.5,1)}if(comb>=25)_alT=0;if(!abastecendo&&_abAnt&&comb>=99)som.tocar("apito",0.6,1);_abAnt=abastecendo;
   som.musicaPara(estado==="menu"||(estado==="cena"&&cena&&cena.tipo==="decolagem")?"mus_intro":(faseAtual%2?"mus_b":"mus_a"));som.musEsc((estado==="cena"&&cena&&cena.tipo==="pouso")||estado==="fimFase"?0.4:1);
   som.heliVol(ativo?clamp(1-_hd/170,0,1)*0.9:0);
   if(abastecendo&&!som.buf.succao&&Math.random()<0.2)som.bip(500,950,0.06,0.03,"triangle");
   // projéteis inimigos
-  for(const p of projs){p.obj.position.addScaledVector(p.v,dt);p.vida-=dt;
+  for(const p of projs){
+    if(p.home&&estado==="jogando"){_hv.copy(jato.position).sub(p.obj.position);const dd=_hv.length();if(dd>1){_hv.multiplyScalar(p.sp/dd);p.v.lerp(_hv,Math.min(1,dt*1.4));p.v.setLength(p.sp);p.obj.quaternion.setFromUnitVectors(_Y,_hv.copy(p.v).normalize())}
+      if(Math.random()<0.6)emitir(fumaca,p.obj.position,1,1,0.5,1.1,0xe0e0e0,0x707070,0)}
+    p.obj.position.addScaledVector(p.v,dt);p.vida-=dt;
     if(p.obj.position.y<-0.3){p.vida=0;emitir(fumaca,p.obj.position,6,6,0.6,1.6,0xdfe8ee,0x9fb0bb,3)}
     if(estado==="jogando"&&p.vida>0&&p.obj.position.distanceTo(jato.position)<2.2){p.vida=0;bater()}
     for(const b of balas){if(p.vida>0&&b.vida>0&&b.obj.position.distanceTo(p.obj.position)<2.4){p.vida=0;b.vida=0;pontuar(10);emitir(fogo,p.obj.position,14,10,0.3,1.4,0xffffcc,0xff8a2a,0)}}
@@ -1897,14 +1969,18 @@ function passo(dt){
     const bx=b.obj.position.x,bz=b.obj.position.z;
     if(distMargem(bx,bz)>0.5&&b.vida>0){b.vida=0;emitir(fumaca,b.obj.position,3,4,0.5,1.5,0x7a6a55,0x3a3a3a,2)}
     for(const e of ents){if(!e.vivo||b.vida<=0||e.t==="comb")continue;
-      const dz=Math.abs(e.z-bz),hit=e.t==="ponte"?dz<4:(dz<4&&Math.abs(e.x-bx)<e.r+1.2);
+      const dz=Math.abs(e.z-bz),hit=e.t==="ponte"?dz<4:(dz<Math.max(4,e.hl||0)&&Math.abs(e.x-bx)<e.r+1.2);
       if(hit&&e.duro){b.vida=0;emitir(fumaca,b.obj.position,3,4,0.5,1.5,0xffffff,0x9a9a9a,2);som.tocar("dano",0.18,1.6);break}
+      if(hit&&e.hp>1){b.vida=0;e.hp--;e.hitT=0.1;emitir(fogo,b.obj.position,4,6,0.25,1,0xffffcc,0xff8a2a,0);som.tocar("dano",0.12,1.9);pontuar(e.boss?2:5);break}
       if(hit){b.vida=0;e.vivo=false;
-        const val={ponte:500,comb:80,barco:30,heli:60,jato:100,canhao:150,obst:25}[e.t];pontuar(val);
+        const val={ponte:500,comb:80,barco:30,heli:60,jato:100,canhao:150,obst:25,lancha:50,drone:40,navio:300}[e.t];pontuar(val);
         const p=new THREE.Vector3(e.x,e.t==="ponte"?7:e.y+1.5,e.z);
         if(e.t==="ponte"){for(let k=-2;k<=2;k++)explosao(p.clone().add(new THREE.Vector3(k*hw(e.z)*0.45,0,0)),true);
           secao=secDe(e.z-5);const kf=faseDe(e.z+5);const resta=FASE_INI[kf+1]-1-secao;if(resta<=0){setTimeout(()=>{if(estado==="jogando")iniciarPouso()},700);aviso("ÚLTIMA PONTE! 🎉",1.5)}else aviso("PONTE DERRUBADA! FALTAM "+resta,2.2);if(navigator.vibrate)navigator.vibrate(60)}
-        else explosao(p,e.t!=="barco");
+        else explosao(p,e.t!=="barco"&&e.t!=="lancha");
+        if(e.boss){const F=e.boss==="fortaleza",pt=F?3000:1500;pontuar(pt);comb=Math.min(100,comb+35);
+          for(let q=0;q<8;q++)setTimeout(()=>{explosao(p.clone().add(new THREE.Vector3((Math.random()-0.5)*16,Math.random()*5,(Math.random()-0.5)*22)),true)},q*130);
+          aviso((F?"FORTALEZA":"ENCOURAÇADO")+" DESTRUÍDO! +"+pt,2.6)}
         scene.remove(e.obj)}}
     if(b.vida<=0)scene.remove(b.obj)}
   balas=balas.filter(b=>b.vida>0);

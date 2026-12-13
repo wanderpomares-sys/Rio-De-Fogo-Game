@@ -116,6 +116,7 @@ body.cinema #cinebarT,body.cinema #cinebarB{height:9vh}
 #fcInfo{font-size:17px;color:#eef;line-height:1.5;text-shadow:0 2px 8px #000}
 .b3{background:linear-gradient(135deg,#2fb5ff,#1d6fe0)}
 body.auto #joy,body.auto #fogoBtn,body.auto #camBtn,body.auto .fuel{display:none!important}
+#bossBar{position:fixed;top:calc(118px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:64%;max-width:420px;height:16px;border:2px solid rgba(255,255,255,.75);border-radius:9px;background:rgba(0,0,0,.55);display:none;z-index:7;overflow:hidden;pointer-events:none}#bossFill{height:100%;width:100%;background:linear-gradient(#ff6a3a,#d42a1a);transition:width .12s}#bossNome{position:absolute;inset:0;text-align:center;font:900 11px/12px sans-serif;color:#fff;letter-spacing:1px;text-shadow:0 1px 3px #000}
 #msg{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffc53d;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .25s;pointer-events:none}
 #msg.on{opacity:1}
 </style>
@@ -190,6 +191,7 @@ body.auto #joy,body.auto #fogoBtn,body.auto #camBtn,body.auto .fuel{display:none
 <div id="iniciarFase"><div id="faseTxt">FASE 1</div><button class="btn b1" id="iniciarBtn">▶ INICIAR FASE</button></div>
 <div id="faseConc"><div id="fcTit">FASE 1 CONCLUÍDA!</div><div id="fcInfo"></div><button class="btn b1" id="btnProx">PRÓXIMA FASE ▶</button><button class="btn b3" id="btnRep">↻ REPETIR FASE</button></div>
 <div id="msg"></div>
+<div id="bossBar"><div id="bossFill"></div><span id="bossNome"></span></div>
 <div id="cinebarT"></div><div id="cinebarB"></div><div id="fade"></div>
 <div class="over" id="pausa"><div class="logo" style="font-size:34px">PAUSADO</div><p>Toque para continuar. O jogo pausa sozinho se você sair da tela.</p><button class="btn b1" id="retomar">▶ CONTINUAR</button></div>
 <div class="over on" id="start">
