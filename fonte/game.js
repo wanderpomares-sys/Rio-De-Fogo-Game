@@ -1590,7 +1590,8 @@ function passoPouso(dt){
   som.ajustarMotor(c.v,true,false,0.6,c.parado?0:c.fase==="voo"?0.75:0.3+0.45*clamp(c.v/30,0,1));
   if(c.esp>1.3&&!c.parado){c.parado=true;setTimeout(()=>{const f=c.fim;cena=null;f&&f()},300)}
 }
-function iniciarDecolagem(k){ // taxia pela pista de táxi livre, retorno em semicírculo, corrida com aceleração constante, rotação, subida com ângulo de trajetória suavizado
+function iniciarDecolagem(k){jato.visible=true;   // após game over o avião estava escondido (explosão) e a decolagem saía sem avião
+ // taxia pela pista de táxi livre, retorno em semicírculo, corrida com aceleração constante, rotação, subida com ângulo de trajetória suavizado
   som.tocar("foguete",0.7,1);
   const B=baseDaFase(k);
   ents.forEach(e=>scene.remove(e.obj));ents=[];projs.forEach(p=>scene.remove(p.obj));projs=[];balas.forEach(b=>scene.remove(b.obj));balas=[];
