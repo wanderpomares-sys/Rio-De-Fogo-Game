@@ -1007,7 +1007,7 @@ const matBala=new THREE.MeshBasicMaterial({color:0xfff3a0});
 function aviso(txt,seg){const el=$("msg");el.textContent=txt;el.classList.add("on");msgT=seg||1.8}
 function resetMundo(){
   ents.forEach(e=>scene.remove(e.obj));ents=[];projs.forEach(p=>scene.remove(p.obj));projs=[];balas.forEach(b=>scene.remove(b.obj));balas=[];
-  pz=0;px=cx(0);alvoX=0;ofs=0;proxSpawn=-90;proxPonte=-PONTE_CADA;ultComb=-60;for(const k in BOSS_FEITO)BOSS_FEITO[k]=false;
+  pz=0;px=cx(0);alvoX=0;ofs=0;ultObst=1e9;proxSpawn=-90;proxPonte=-PONTE_CADA;ultComb=-60;for(const k in BOSS_FEITO)BOSS_FEITO[k]=false;
   blocos.forEach((b,i)=>montarBloco(b,-i*BLOCO+BLOCO*0.5));
 }
 function novoJogo(k){
@@ -1019,7 +1019,7 @@ function comecarFase(){
   $("iniciarFase").classList.remove("on");estado="jogando";yawIni=false;vxS=0;invul=1.5;comb=100;vel=36;trem.visible=false;camIni=false;
   snap={pontos,vidas};aviso("FASE "+(faseAtual+1)+" · "+(FASES[faseAtual]-1)+" PONTES",2.2);
 }
-let _alT=0;let ultComb=0;
+let _alT=0;let ultComb=0,ultObst=1e9;
 /* ---------- obstáculos no rio: tronco, bloco de gelo, mina flutuante, pedra ---------- */
 const OBST_R={tronco:5.2,gelo:3.9,mina:2.3,pedra:4.1};
 const OB_M={tronco:new THREE.MeshStandardMaterial({color:0x5b4129,roughness:0.95}),gelo:new THREE.MeshStandardMaterial({color:0xd4efff,roughness:0.15,metalness:0.1,emissive:0x2a5a78,emissiveIntensity:0.35,flatShading:true}),
@@ -1095,7 +1095,7 @@ function spawnEm(z){
     aviso((F?"FORTALEZA":"ENCOURAÇADO")+" À FRENTE!",2.2);return}
   const rN=Math.random(),pLa=sc>=3?Math.min(0.13,0.03+(sc-3)*0.012):0,pDr=sc>=6?Math.min(0.11,0.03+(sc-6)*0.011):0,pNa=sc>=4?Math.min(0.08,0.02+(sc-4)*0.009):0;
   const OB=REGIOES[regiaoDe(z)].obst,pOb=OB.length?Math.min(0.24,0.07+sc*0.014):0;
-  if(!forcar&&pOb&&Math.random()<pOb){const tp=OB[(Math.random()*OB.length)|0];e={t:"obst",tp,obj:criarObstaculo(tp),r:OBST_R[tp],duro:tp!=="mina"}}
+  if(!forcar&&pOb&&Math.random()<pOb&&ultObst-z>45){ultObst=z;const tp=OB[(Math.random()*OB.length)|0];e={t:"obst",tp,obj:criarObstaculo(tp),r:OBST_R[tp],duro:tp!=="mina"}}
   else if(!forcar&&rN<pLa+pDr+pNa){
     if(rN<pLa)e={t:"lancha",obj:criarLancha(),r:2.4,hl:4,vx:(Math.random()<0.5?-1:1)*(5+sc*0.5),vz:24+Math.min(14,sc)};
     else if(rN<pLa+pDr)e={t:"drone",obj:criarDrone(),r:1.9,vz:20+Math.min(10,sc*0.8)};
@@ -1106,7 +1106,9 @@ function spawnEm(z){
   else if(r<pComb+pCanhao+pJato+(1-pComb-pCanhao-pJato)*0.5){e={t:"barco",obj:criarBarco(),r:2.6,vx:(Math.random()<0.5?-1:1)*(3+sc*1.0)*(mexe(0.35)?1:0)}}
   else{e={t:"heli",obj:criarHeli(),r:3,vx:(Math.random()<0.5?-1:1)*(4.5+sc*1.2)*(mexe(0.4)?1:0),armado:sc>=4&&Math.random()<Math.min(0.7,0.25+(sc-4)*0.1),cd:2+Math.random()*2,missil:sc>=8&&Math.random()<0.45,nT:0}}
   e.z=z;e.vivo=true;
-  if(ih>4&&e.t!=="jato"&&e.t!=="canhao"&&e.t!=="drone"){const L=ladoCanal(e.t);x=cx(z)+L*(ih+3+Math.random()*Math.max(1,hw(z)-ih-7))}
+  if(ih>4&&e.t!=="jato"&&e.t!=="canhao"&&e.t!=="drone"){const L=ladoCanal(e.t);x=cx(z)+L*(ih+3+Math.random()*Math.max(1,hw(z)-ih-7));
+    if(e.t==="obst"){const enc=Math.random()<0.5;x=cx(z)+L*(enc?ih+e.r+0.5:hw(z)-e.r-0.5)}}   // obstáculo no canal da ilha fica encostado num lado: sobra passagem de ~15 m
+  else if(e.t==="obst"){const w=hw(z);if(w-e.r<18)x=cx(z)+(Math.random()<0.5?-1:1)*(w-e.r-0.5)}   // rio estreito: obstáculo encostado na margem
   if(e.t==="canhao"){e.x=cx(z)+e.lado*(hw(z)+1.8);e.y=Math.max(0.2,altura(e.x+e.lado*1.5,z))}
   else e.x=e.t==="jato"?cx(z)+e.lado*(hw(z)+60):x;
   if(e.t!=="canhao")e.y=e.t==="heli"||e.t==="drone"?ALT:e.t==="jato"?ALT+0.5:0;
