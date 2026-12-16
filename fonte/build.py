@@ -14,7 +14,9 @@ if "--embutido" in sys.argv:
     veg = {p.stem: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "texturas/veg").glob("*.webp"))}
     snd = {p.stem: "data:audio/mpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "sons").glob("*.mp3"))}
 else:
-    tex = {p.stem: "texturas/" + p.name for p in sorted((aqui.parent / "texturas").glob("*.jpg"))}
+    # grama/rocha novas vão embutidas: são as texturas aprovadas e o conector
+    # do GitHub não sobe JPG binário; embutir evita login/upload manual.
+    tex = {p.stem: ("data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode() if p.stem in ("grama", "rocha") else "texturas/" + p.name) for p in sorted((aqui.parent / "texturas").glob("*.jpg"))}
     veg = {p.stem: "texturas/veg/" + p.name for p in sorted((aqui.parent / "texturas/veg").glob("*.webp"))}
     snd = {p.stem: "sons/" + p.name for p in sorted((aqui.parent / "sons").glob("*.mp3"))}
 html = shell.replace("<script>/*TEX*/</script>", "<script>window.TEX=" + json.dumps(tex) + ";window.VEG=" + json.dumps(veg) + ";window.SND=" + json.dumps(snd) + "</script>").replace("<script>/*THREE*/</script>", "<script>" + three + "</script>").replace("<script>/*GAME*/</script>", "<script>" + game + "</script>")
