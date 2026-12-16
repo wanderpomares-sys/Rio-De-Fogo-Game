@@ -1040,8 +1040,10 @@ const som={ac:null,motor:null,
   ajustarMotorSint(vel,on){if(!this.motor)return;try{this.motor.f.frequency.value=300+vel*8;this.motor.o.frequency.value=70+vel*1.2;this.motor.g.gain.value=on?0.05:0;this.motor.go.gain.value=on?0.015:0}catch(e){}},
   buf:{},laco:null,carregando:false,
   carregar(){const a=this.ctx();if(!a||this.carregando||!window.SND)return;this.carregando=true;
-    const dec=n=>new Promise(res=>{try{const b64=window.SND[n].split(",")[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-      a.decodeAudioData(u.buffer,r=>{this.buf[n]=r;res()},()=>res())}catch(e){res()}});
+    const dec=n=>new Promise(res=>{try{const src=window.SND[n];
+      if(src.indexOf("data:")===0){const b64=src.split(",")[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+        a.decodeAudioData(u.buffer,r=>{this.buf[n]=r;res()},()=>res())}
+      else fetch(src).then(r=>r.arrayBuffer()).then(b=>a.decodeAudioData(b,r=>{this.buf[n]=r;res()},()=>res())).catch(()=>res())}catch(e){res()}});
     const sfx=Object.keys(window.SND).filter(n=>n.indexOf("mus_")!==0),mus=Object.keys(window.SND).filter(n=>n.indexOf("mus_")===0);
     (async()=>{for(const n of ["motor","vento","turbina","helice","metra"])if(window.SND[n])await dec(n);   // laços do avião primeiro: a decolagem da fase 1 já sai com som
       await Promise.all(sfx.filter(n=>!this.buf[n]).map(dec).concat(window.SND.mus_intro?[dec("mus_intro")]:[]));   // efeitos e a música da introdução juntos (o menu precisa dela logo); as das fases depois, uma por vez

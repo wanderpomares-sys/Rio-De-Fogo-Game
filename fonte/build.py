@@ -6,10 +6,17 @@ aqui = pathlib.Path(__file__).parent
 shell = (aqui / "shell.html").read_text(encoding="utf-8")
 three = (aqui / "three.min.js").read_text(encoding="utf-8") if (aqui / "three.min.js").exists() else (aqui.parent / "node_modules/three/build/three.min.js").read_text(encoding="utf-8")
 game = (aqui / "game.js").read_text(encoding="utf-8")
-import base64, json
-tex = {p.stem: "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "texturas").glob("*.jpg"))}
-veg = {p.stem: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "texturas/veg").glob("*.webp"))}
-snd = {p.stem: "data:audio/mpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "sons").glob("*.mp3"))}
+import base64, json, sys
+# Padrão: index leve, assets servidos dos arquivos do repo (texturas/, sons/).
+# Com --embutido: arquivo único offline com tudo em base64 (bem maior).
+if "--embutido" in sys.argv:
+    tex = {p.stem: "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "texturas").glob("*.jpg"))}
+    veg = {p.stem: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "texturas/veg").glob("*.webp"))}
+    snd = {p.stem: "data:audio/mpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((aqui.parent / "sons").glob("*.mp3"))}
+else:
+    tex = {p.stem: "texturas/" + p.name for p in sorted((aqui.parent / "texturas").glob("*.jpg"))}
+    veg = {p.stem: "texturas/veg/" + p.name for p in sorted((aqui.parent / "texturas/veg").glob("*.webp"))}
+    snd = {p.stem: "sons/" + p.name for p in sorted((aqui.parent / "sons").glob("*.mp3"))}
 html = shell.replace("<script>/*TEX*/</script>", "<script>window.TEX=" + json.dumps(tex) + ";window.VEG=" + json.dumps(veg) + ";window.SND=" + json.dumps(snd) + "</script>").replace("<script>/*THREE*/</script>", "<script>" + three + "</script>").replace("<script>/*GAME*/</script>", "<script>" + game + "</script>")
 import time
 bid = time.strftime("%y%m%d.%H%M", time.gmtime())
