@@ -10,7 +10,7 @@ Jogo de avião em 3D sobre um rio, feito em HTML + JavaScript (Three.js r149 emb
 - Botão **CABINE** alterna para a visão de dentro do avião.
 
 ## Fases
-10 fases com 2 a 7 pontes cada, ficando mais difíceis: rio mais estreito, mais inimigos, menos combustível, ilhas com dois caminhos, canhões nas margens e helicópteros armados.
+25 fases com 2 a 12 pontes cada, ficando mais difíceis: rio mais estreito, mais inimigos, menos combustível, ilhas com dois caminhos, canhões nas margens e helicópteros armados.
 
 ## Estrutura
 - `index.html` — o jogo completo (arquivo único, funciona offline).

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rio de Fogo - Game</title>
-<script>/*VERSAO*/window.BUILD_ID="261216.2119";
+<script>/*VERSAO*/window.BUILD_ID="261217.1022";
 (function(){var K="rdf_reload_"+window.BUILD_ID,novo=null;
 function emJogo(){var h=document.getElementById("hud");return !!(h&&h.classList.contains("on"))}
 function aplicar(){if(!novo||emJogo())return;var n=0;try{n=+sessionStorage.getItem(K+"_"+novo)||0;if(n>=3)return;sessionStorage.setItem(K+"_"+novo,String(n+1))}catch(e){}
@@ -199,8 +199,9 @@ body.auto #joy,body.auto #fogoBtn,body.auto #camBtn,body.auto .fuel{display:none
   <div class="tag">DESTRUA AS PONTES · CRUZE O RIO · SOBREVIVA</div>
   <div id="ajuda">
   <p>O caça segue o rio sozinho. Use o <b>botão redondo</b> à direita para desviar: segure para a direita ou para a esquerda, soltou, ele para. Segure o botão vermelho <b>FOGO</b> à esquerda para disparar a metralhadora (no teclado: Espaço).</p>
-  <p>Cuidado com os <b>canhões nas margens</b> e os helicópteros armados: os tiros deles podem ser destruídos com os seus. São 10 fases: derrube todas as pontes da fase e o avião pousa sozinho na base. Ilhas dividem o rio: escolha o canal.</p>
+  <p>Cuidado com os <b>canhões nas margens</b> e os helicópteros armados: os tiros deles podem ser destruídos com os seus. São 25 fases: derrube todas as pontes da fase e o avião pousa sozinho na base. Ilhas dividem o rio: escolha o canal.</p>
   <p>Não bata nas margens. Passe <b>por cima</b> dos tanques listrados com luz verde para abastecer (os tiros não destroem os tanques). Derrube as pontes para avançar.</p>
+  <p>🌋 Nas fases do <b>vulcão</b>, ele entra em erupção e cospe bombas de lava: o anel laranja no rio marca onde cada uma vai cair — desvie dele.</p>
   </div>
   <button class="btn b1" id="go">DECOLAR · FASE 1</button>
   <button class="btn b3" id="continuar" style="display:none">CONTINUAR</button>
@@ -234,11 +235,13 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 const PONTE_CADA=700;
 function cx(z){return 40*Math.sin(z*0.0038)+15*Math.sin(z*0.0095+1.3)+5*Math.sin(z*0.023+0.4)}
 function secDe(z){return Math.max(0,Math.floor(-z/PONTE_CADA))}
-// 15 fases: as primeiras são curtas e as últimas longas e difíceis
-const FASES=[3,4,4,5,5,5,6,6,6,7,7,7,8,8,9];   // seções por fase; a última seção não tem ponte: é o corredor de aproximação do pouso
+// 25 fases: as primeiras são curtas e as últimas longas e difíceis (16–25 bem mais longas: 8–12 pontes)
+const FASES=[3,4,4,5,5,5,6,6,6,7,7,7,8,8,9,9,9,10,10,10,11,11,11,12,13];   // seções por fase; a última seção não tem ponte: é o corredor de aproximação do pouso
 const FASE_INI=[0];for(const n of FASES)FASE_INI.push(FASE_INI[FASE_INI.length-1]+n);
 function faseDe(z){const sc=secDe(z);for(let k=0;k<FASES.length;k++)if(sc<FASE_INI[k+1])return k;return FASES.length-1}
-function difDe(z){const k=faseDe(z),sc=secDe(z);return k+clamp((sc-FASE_INI[k])/FASES[k],0,1)*0.7}
+function difDe(z){const k=faseDe(z),sc=secDe(z),pr=clamp((sc-FASE_INI[k])/FASES[k],0,1);
+  // até a fase 15 a curva é a aprovada; da 16 em diante ela sobe devagar (sem teto, combustível/inimigos ficariam impossíveis na 25)
+  return k<=14?k+pr*0.7:14.7+(k-15)*0.25+pr*0.2}
 let estreitaFase=1;
 function fatorLarg(z){const k=faseDe(z),f=REGIOES[regDeFase(k)].larg,z0=-FASE_INI[k]*PONTE_CADA,z1=-FASE_INI[k+1]*PONTE_CADA;
   const ds=z0-z,de=z-z1;let r=f;
@@ -290,9 +293,14 @@ const REGIOES=[
 {const RD={larg:1,obst:[],vento:0,fogN:210,fogF:760,hemiC:0xcfe2ff,hemiG:0x4c5c34,hemiI:0.78,expo:1.16,aguaR:0x0d4a4c,aguaF:0x031e2a,tinta:0xffffff,tintaK:0,clima:"",estrelas:0,nuvemC:0xffffff,nuvemO:0.85};
  for(let i=0;i<REGIOES.length;i++)REGIOES[i]=Object.assign({},RD,REGIOES[i])}
 // ordem das fases (índices em REGIOES): Vale · Cânion · Mata · Gelo · Pântano · Deserto · Entardecer · Tempestade · Noite · Vulcão · Cidade
-const ORDEM_REG=[0,1,3,4,5,6,2,7,8,9,10,1,4,7,10];   // 15 fases: da 12 em diante voltam cenários, já difíceis
-const BOSS={4:"encouracado",9:"encouracado",14:"fortaleza"},BOSS_FEITO={};
+const ORDEM_REG=[0,1,3,4,5,6,2,7,8,9,10,1,4,7,10,8,5,9,3,6,7,4,8,10,9];   // 25 fases: cenários voltam variados, sem repetir em seguida; fecha no Vulcão
+const BOSS={4:"encouracado",9:"encouracado",14:"fortaleza",19:"encouracado",24:"fortaleza"},BOSS_FEITO={};
 const regDeFase=k=>ORDEM_REG[k%ORDEM_REG.length];
+/* pontos dos vulcões nas fases de clima "brasa" (10, 18 e 25): encostados na margem, alternando o lado */
+const VULC_SLOTS=[];
+for(let k=0;k<FASES.length;k++)if(REGIOES[regDeFase(k)].clima==="brasa")
+  for(let d=1250,i=0;d<FASES[k]*PONTE_CADA-500;d+=1500,i++){const z=-(FASE_INI[k]*PONTE_CADA+d),lado=(i+k)%2?1:-1;
+    VULC_SLOTS.push({z,lado,x:cx(z)+lado*(hw(z)+58),esc:1.36+hash(k*10+i,7)*0.2,rot:0.4-(lado>0?Math.PI:0)+(hash(k*10+i,8)-0.5)*0.7})}
 function regiaoDe(z){return regDeFase(faseDe(z))}
 function ruido(x,z){return Math.sin(x*0.045+z*0.013)*Math.cos(z*0.037-x*0.011)*5+Math.sin(x*0.13+z*0.09)*1.6+Math.sin(z*0.21+x*0.05)*0.8}
 function distMargem(x,z){const a=Math.abs(x-cx(z)),ih=ilha(z);if(ih>0&&a<ih)return ih-a;const dOut=a-hw(z);if(ih>0)return Math.max(dOut,ih-a);return dOut}
@@ -338,7 +346,12 @@ function altura0(x,z){
   const margem=Math.min(1,d/5)*2.2;
   const fm=REGIOES[regiaoDe(z)].morro;const morro=Math.pow(Math.max(0,d-4),1.15)*0.42*fm*(0.7+0.6*crista(x,z));
   const rel=Math.min(1,Math.max(0,(d-10)/45));
-  return margem+Math.min(58*fm,morro)+ruido(x,z)*Math.min(1,d/18)+crista2(x,z)*7.5*fm*rel*rel+crista2(x*2.3+5,z*2.3)*2.2*rel;
+  let h=margem+Math.min(58*fm,morro)+ruido(x,z)*Math.min(1,d/18)+crista2(x,z)*7.5*fm*rel*rel+crista2(x*2.3+5,z*2.3)*2.2*rel;
+  for(const s of VULC_SLOTS){const dz=z-s.z;if(dz>220||dz<-220)continue;   // clareira do vulcão: rebaixa os morros ao redor pra cratera dominar a margem (senão o cânion tampa o cone)
+    const dd=Math.hypot(x-s.x,dz);if(dd>210)continue;
+    const coneR=48*s.esc,coneY=-8+110*s.esc*clamp((coneR-dd)/(coneR-17*s.esc),0,1);
+    const cap=Math.max(1.5,coneY-3);if(h>cap)h=lerp(h,cap,suave(210,120,dd))}
+  return h;
 }
 
 /* ================= RENDER ================= */
@@ -1304,7 +1317,7 @@ const matBala=new THREE.MeshBasicMaterial({color:0xfff3a0});
 function aviso(txt,seg){const el=$("msg");el.textContent=txt;el.classList.add("on");msgT=seg||1.8}
 function resetMundo(){
   ents.forEach(e=>scene.remove(e.obj));ents=[];projs.forEach(p=>scene.remove(p.obj));projs=[];balas.forEach(b=>scene.remove(b.obj));balas=[];
-  pz=0;px=cx(0);alvoX=0;ofs=0;ultObst=1e9;proxSpawn=-90;proxPonte=-PONTE_CADA;ultComb=-60;for(const k in BOSS_FEITO)BOSS_FEITO[k]=false;
+  pz=0;px=cx(0);alvoX=0;ofs=0;ultObst=1e9;proxSpawn=-90;proxPonte=-PONTE_CADA;ultComb=-60;for(const k in BOSS_FEITO)BOSS_FEITO[k]=false;limparVulcao();
   blocos.forEach((b,i)=>montarBloco(b,-i*BLOCO+BLOCO*0.5));
 }
 function novoJogo(k){
@@ -1387,7 +1400,7 @@ function spawnEm(z){
   let e=null;
   const kz=faseDe(z),bt=BOSS[kz];
   if(bt&&!BOSS_FEITO[kz]&&secDe(z)-FASE_INI[kz]>=Math.floor((FASES[kz]-1)/2)&&ilha(z)<0.5&&Math.abs(z-proxPonte)>260){
-    BOSS_FEITO[kz]=true;const F=bt==="fortaleza",hp=F?70:(kz>=9?60:45);
+    BOSS_FEITO[kz]=true;const F=bt==="fortaleza",hp=F?(kz>=24?85:70):(kz>=19?65:kz>=9?60:45);
     const eb={t:"navio",boss:bt,obj:criarNavio(bt),r:F?9.6:7.6,hl:F?17:18,hp,hpMax:hp,armado:true,missil:true,cd:2,vx:(Math.random()<0.5?-1:1)*(F?2.5:4),z:z,vivo:true,y:0,nT:0};
     eb.x=cx(z);eb.obj.rotation.y=Math.PI;eb.obj.position.set(eb.x,0,z);marcar(eb.obj,13);scene.add(eb.obj);ents.push(eb);
     aviso((F?"FORTALEZA":"ENCOURAÇADO")+" À FRENTE!",2.2);return}
@@ -1429,8 +1442,143 @@ function bater(){
     return;
   }
   setTimeout(()=>{const ihR=ilha(pz);alvoX=ofs=ihR>0.5?-(ihR+hw(pz))/2:0;px=cx(pz)+ofs;comb=100;invul=2.5;jato.visible=true;yawIni=false;vxS=0;
-    ents=ents.filter(e=>{if(e.t!=="ponte"&&Math.abs(e.z-pz)<160){if(e.boss)BOSS_FEITO[faseDe(e.z)]=false;scene.remove(e.obj);return false}return true});projs.forEach(p=>scene.remove(p.obj));projs=[];
+    ents=ents.filter(e=>{if(e.t!=="ponte"&&Math.abs(e.z-pz)<160){if(e.boss)BOSS_FEITO[faseDe(e.z)]=false;scene.remove(e.obj);return false}return true});projs.forEach(p=>scene.remove(p.obj));projs=[];limparVulcao();
     estado="jogando";aviso("VIDAS: "+vidas,1.2)},1300);
+}
+
+/* ================= VULCÃO EM ERUPÇÃO (fases de clima "brasa": 10, 18 e 25) =================
+   Pool fixo: 3 vulcões reaproveitados nos pontos da fase e 8 bombas de lava.
+   Fora das fases do vulcão o custo é zero (tudo escondido, nada alocado por frame). */
+/* (VULC_SLOTS é definido junto das regiões, no topo: o terreno usa os pontos pra abrir a clareira) */
+const matVulcao=new THREE.MeshStandardMaterial({map:texRep("rocha",7,3),color:0x33261f,roughness:1,flatShading:true});
+const matCratera=new THREE.MeshBasicMaterial({color:0xff7a1e});
+function fluxoLava(ang,larg){ // faixa de lava descendo a encosta, do lábio da cratera até a base
+  const SEG=9,pos=[],cor=[],idx=[],cTop=new THREE.Color(0xffd23e),cBase=new THREE.Color(0xb81e08),_c=new THREE.Color();
+  const dx=Math.cos(ang),dz=Math.sin(ang),tx=-dz,tz=dx;
+  for(let s=0;s<=SEG;s++){const t=s/SEG,r=lerp(15,49,t)+0.9,y=lerp(109,2,t)+0.6,w=larg*(0.45+t*0.9);
+    pos.push(dx*r-tx*w,y,dz*r-tz*w,dx*r+tx*w,y,dz*r+tz*w);
+    _c.copy(cTop).lerp(cBase,t);cor.push(_c.r,_c.g,_c.b,_c.r,_c.g,_c.b);
+    if(s<SEG){const a=s*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(pos),3));
+  g.setAttribute("color",new THREE.BufferAttribute(new Float32Array(cor),3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.88,side:THREE.DoubleSide,depthWrite:false}));
+}
+function criarVulcao(){
+  const g=new THREE.Group();
+  const geo=new THREE.CylinderGeometry(17,48,110,42,7,true);geo.translate(0,55,0);
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<1)continue;
+    const a=Math.atan2(z,x),n=Math.sin(a*7+y*0.32)*0.5+Math.sin(a*13-y*0.21)*0.5+Math.sin(a*23+y*0.5)*0.25;
+    const f=1+n*0.075*(1-y/170);p.setX(i,x*f);p.setZ(i,z*f);p.setY(i,y+Math.sin(a*9)*1.6*(y/110))}
+  geo.computeVertexNormals();
+  const cone=new THREE.Mesh(geo,matVulcao);cone.receiveShadow=true;g.add(cone);
+  const lava=new THREE.Mesh(new THREE.CircleGeometry(16.6,28),matCratera);lava.rotation.x=-Math.PI/2;lava.position.y=108.6;g.add(lava);
+  const labio=new THREE.Mesh(new THREE.TorusGeometry(17,2.6,8,36),matVulcao);labio.rotation.x=Math.PI/2;labio.position.y=109.6;g.add(labio);
+  const brilho=new THREE.Sprite(matBrilho.clone());brilho.material.color=new THREE.Color(0xff6a1a);brilho.material.opacity=0.4;
+  brilho.scale.set(96,62,1);brilho.position.y=114;g.add(brilho);
+  for(const [a,w] of [[0.4,6.2],[1.9,4.2],[3.4,6.8],[5.1,3.8]])g.add(fluxoLava(a,w));
+  g.visible=false;scene.add(g);
+  return{obj:g,slot:null,crateraY:110,brilho};
+}
+const vulcoes=[criarVulcao(),criarVulcao(),criarVulcao()];
+const luzLava=new THREE.PointLight(0xff5a14,0,190,1.6);scene.add(luzLava);
+const geoBomba=new THREE.IcosahedronGeometry(1.55,0);
+const matBomba=new THREE.MeshStandardMaterial({color:0x2a160c,roughness:0.9,emissive:0xff4400,emissiveIntensity:1.1,flatShading:true});
+const bombas=[];
+for(let i=0;i<8;i++){
+  const m=new THREE.Mesh(geoBomba,matBomba);m.visible=false;
+  const sp=new THREE.Sprite(matBrilho.clone());sp.material.color=new THREE.Color(0xff7a22);sp.scale.set(10,10,1);m.add(sp);scene.add(m);
+  const marca=new THREE.Group();
+  const anel=new THREE.Mesh(new THREE.RingGeometry(4.4,5.7,36),new THREE.MeshBasicMaterial({color:0xff4a12,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  anel.rotation.x=-Math.PI/2;marca.add(anel);
+  const disco=new THREE.Mesh(new THREE.CircleGeometry(4.4,28),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.2,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  disco.rotation.x=-Math.PI/2;marca.add(disco);
+  const feixe=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,30,8,1,true),new THREE.MeshBasicMaterial({color:0xff7a22,transparent:true,opacity:0.32,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  feixe.position.y=15;marca.add(feixe);
+  marca.visible=false;marca.renderOrder=6;scene.add(marca);
+  bombas.push({obj:m,marca,anel,ativo:false,v:new THREE.Vector3(),alvo:new THREE.Vector3(),t:0,T:1,rot:Math.random()*6});
+}
+let vulcTimer=3.2,vulcFila=0,vulcFilaT=0,vulcAvisou=false,vulcFaseAvisada=-1,vulcCheckT=0,vulcFumT=0;
+const _vc=new THREE.Vector3();
+function limparVulcao(){
+  for(const b of bombas){b.ativo=false;b.obj.visible=false;b.marca.visible=false}
+  vulcFila=0;vulcTimer=3.2;vulcAvisou=false;vulcFaseAvisada=-1;luzLava.intensity=0;
+}
+function lancarBomba(vulc){
+  const b=bombas.find(q=>!q.ativo);if(!b)return;
+  const T=3.0+Math.random()*0.7,G=24;
+  const tz=Math.min(pz-110,pz-vel*T+(Math.random()-0.5)*40);
+  const lim=Math.max(4,hw(tz)-7);
+  let offAlvo=Math.random()<0.45?ofs+(Math.random()-0.5)*16:(Math.random()*2-1)*lim;
+  const ih=ilha(tz);if(ih>4&&Math.abs(offAlvo)<ih+4)offAlvo=(offAlvo<0?-1:1)*(ih+5+Math.random()*Math.max(1,lim-ih-6));
+  b.alvo.set(cx(tz)+clamp(offAlvo,-lim,lim),0.4,tz);
+  _vc.copy(vulc.obj.position);_vc.y+=vulc.crateraY*vulc.obj.scale.y;
+  b.obj.position.copy(_vc);
+  b.v.set((b.alvo.x-_vc.x)/T,(b.alvo.y-_vc.y)/T+0.5*G*T,(b.alvo.z-_vc.z)/T);
+  b.t=0;b.T=T;b.ativo=true;b.obj.visible=true;
+  b.marca.position.set(b.alvo.x,0.35,b.alvo.z);b.marca.visible=true;
+  emitir(fogo,_vc,16,13,0.5,2.2,0xffffcc,0xff5a1a,1);
+  emitir(fumaca,_vc,7,8,1.3,3.0,0x554840,0x2a2220,4);
+}
+function atualizarVulcao(dt){
+  // posiciona o pool nos pontos próximos (só nas fases do vulcão há pontos)
+  vulcCheckT-=dt;
+  if(vulcCheckT<=0){vulcCheckT=0.4;
+    const perto=VULC_SLOTS.filter(s=>s.z<pz+260&&s.z>pz-980);
+    for(const v of vulcoes)if(v.slot&&perto.indexOf(v.slot)<0){v.slot=null;v.obj.visible=false}
+    for(const s of perto){if(vulcoes.some(v=>v.slot===s))continue;
+      const v=vulcoes.find(q=>!q.slot);if(!v)break;
+      v.slot=s;
+      v.obj.position.set(s.x,-8,s.z);v.obj.scale.setScalar(s.esc);v.obj.rotation.y=s.rot;v.obj.visible=true;   // base enterrada: os morros da margem encostam no cone, sem flutuar nem empilhar altura
+    }
+  }
+  let ativo=null,melhor=1e9;
+  for(const v of vulcoes){if(!v.slot)continue;
+    const d=pz-v.slot.z; // positivo: vulcão à frente
+    v.brilho.material.opacity=0.34+0.13*Math.sin(tempo*3.1+v.slot.z);
+    if(d>-60&&d<650&&d<melhor){melhor=d;ativo=v}
+  }
+  matCratera.color.setHSL(0.055,1,0.52+0.09*Math.sin(tempo*4.3));
+  if(ativo){_vc.copy(ativo.obj.position);_vc.y+=ativo.crateraY*ativo.obj.scale.y;
+    luzLava.position.copy(_vc);luzLava.intensity=2.2+0.9*Math.sin(tempo*5.7);
+    vulcFumT-=dt;
+    if(vulcFumT<=0){vulcFumT=qual<=0.75?0.22:0.12;   // coluna de fumaça/cinzas saindo da cratera
+      emitir(fumaca,_vc,3,4,3.4,7.5,0x4c4038,0x241c18,5);
+      if(Math.random()<0.7)emitir(fogo,_vc,1,6,0.7,1.5,0xffcc66,0xff4400,2);}
+  }else luzLava.intensity=0;
+  // erupção: aviso (brilho + estrondo) ~1,2 s antes, depois a salva de bombas
+  if(estado==="jogando"&&ativo){
+    if(vulcFila>0){vulcFilaT-=dt;if(vulcFilaT<=0){vulcFilaT=0.38;vulcFila--;lancarBomba(ativo)}}
+    else{vulcTimer-=dt;
+      if(vulcTimer<=1.2&&!vulcAvisou){vulcAvisou=true;ativo.brilho.material.opacity=0.85;
+        som.boom(true,clamp((ativo.obj.position.x-px)/60,-1,1),0.4);tremor=Math.max(tremor,0.22);
+        if(vulcFaseAvisada!==faseAtual){vulcFaseAvisada=faseAtual;aviso("🌋 VULCÃO EM ERUPÇÃO! DESVIE DA LAVA",2.6)}}
+      if(vulcTimer<=0){const f25=faseAtual>=24;
+        vulcTimer=(f25?4.4:5.2)+Math.random()*2.4;vulcAvisou=false;
+        vulcFila=Math.min(qual<=0.75?4:6,(f25?4:3)+((Math.random()*3)|0));vulcFilaT=0;
+        _vc.copy(ativo.obj.position);_vc.y+=ativo.crateraY*ativo.obj.scale.y;
+        explosao(_vc,true);}}
+  }
+  // bombas em voo (arco balístico) + marcador do ponto de queda
+  for(const b of bombas){if(!b.ativo)continue;
+    b.t+=dt;b.v.y-=24*dt;b.obj.position.addScaledVector(b.v,dt);
+    b.obj.rotation.x+=dt*3.1;b.obj.rotation.z+=dt*2.3;
+    if(Math.random()<(qual<=0.75?0.3:0.55))emitir(fogo,b.obj.position,1,2,0.45,1.7,0xffcc66,0xff4400,0);
+    const resta=clamp(1-b.t/b.T,0,1);
+    b.anel.scale.setScalar(0.75+resta*1.15);   // anel fecha conforme a bomba cai: dá pra ler o tempo de desvio
+    b.anel.material.opacity=0.55+0.4*Math.sin(tempo*10);
+    const p=b.obj.position;
+    if(estado==="jogando"&&p.distanceTo(jato.position)<3.4){   // acerto direto: mesmo dano de míssil/mina (uma vida)
+      b.ativo=false;b.obj.visible=false;b.marca.visible=false;explosao(p.clone(),false);bater();continue}
+    if(p.y<=b.alvo.y+0.6||b.t>b.T+0.6){
+      b.ativo=false;b.obj.visible=false;b.marca.visible=false;
+      explosao(new THREE.Vector3(b.alvo.x,1.2,b.alvo.z),false);   // respingo de lava no rio/margem
+      emitir(fogo,b.alvo,20,11,0.6,2.0,0xffffcc,0xff5a1a,3);
+      if(estado==="jogando"&&Math.hypot(px-b.alvo.x,pz-b.alvo.z)<6)bater();   // caiu em cima: respingo acerta
+    }
+  }
 }
 
 /* ================= CONTROLES ================= */
@@ -2294,6 +2442,7 @@ function passo(dt){
         scene.remove(e.obj)}}
     if(b.vida<=0)scene.remove(b.obj)}
   balas=balas.filter(b=>b.vida>0);
+  atualizarVulcao(dt);
   ents=ents.filter(e=>{if(!e.vivo)return false;if(e.z>pz+40||(e.t==="jato"&&Math.abs(e.x-cx(e.z))>hw(e.z)+120)){scene.remove(e.obj);return false}return true});
   // fumaça do rastro e partículas
   atualizarSistema(fogo,dt,false);atualizarSistema(fumaca,dt,true);
